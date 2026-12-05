@@ -205,10 +205,12 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .tdot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .t-pos{background:var(--amber)} .t-tip{background:var(--bolt)} .t-exp{background:var(--neg)}
-.amtbox{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:16px 0 4px}
-.amtbox input{width:4.5ch;min-width:0;max-width:72vw;border:none;background:transparent;text-align:center;padding:0;font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:3.1rem;line-height:1.1;color:var(--ink)}
+.amtbox{display:flex;align-items:center;gap:10px;margin:16px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 18px;cursor:text}
+.amtbox:focus-within{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.amtbox input{flex:1 1 auto;width:100%;min-width:0;border:none;background:transparent;text-align:right;caret-color:var(--amber);padding:0;font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:3.1rem;line-height:1.1;color:var(--ink)}
 .amtbox input::placeholder{color:var(--muted);opacity:.55}
 .amtbox input:focus{outline:none}
+.amtbox input:focus::placeholder{opacity:.3}
 .amtbox .c{font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:1.8rem;color:var(--muted)}
 .qnote{display:block;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:10px 12px;font-size:1rem;color:var(--ink);margin:12px 0 10px}
 .qnote:focus{border-color:var(--amber);outline:none}
@@ -223,6 +225,18 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .qlist .am{font-weight:600;white-space:nowrap}
 .qlist .am.minus{color:var(--neg)}
 .qlist .del{border:none;background:none;color:var(--muted);font-size:1.15rem;line-height:1;padding:4px;justify-self:end;cursor:pointer}
+.qlist li.row{cursor:pointer}
+.qlist li.qedit{display:block;background:var(--bg);border:1px solid var(--amber);border-radius:12px;padding:10px;margin:8px 0}
+.qedit .seg{background:var(--surface)}
+.qedit .seg button{padding:7px 4px;font-size:.86rem}
+.qedit .seg button[aria-pressed="true"]{background:var(--bg)}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:8px;align-items:center}
+.erow input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px 10px;font-size:1rem;color:var(--ink);min-width:0}
+.erow input:focus{border-color:var(--amber);outline:none}
+.erow .eamt{text-align:right;font-weight:600}
+.erow .btn{padding:9px 14px;border-radius:9px}
+.qhint{font-size:.78rem;color:var(--muted);text-align:center;margin:8px 0 0}
+.qhint[hidden]{display:none}
 .qempty{text-align:center;color:var(--muted);font-size:.88rem;margin:16px 0 4px}
 .qsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
 .qsum div{background:var(--bg);border-radius:9px;padding:8px 10px}
@@ -355,11 +369,12 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     <button data-qt="tip" aria-pressed="false"><span class="tdot t-tip"></span>Einsteiger</button>
     <button data-qt="exp" aria-pressed="false"><span class="tdot t-exp"></span>Ausgabe</button>
   </div>
-  <div class="amtbox"><input id="qAmt" inputmode="decimal" placeholder="0,00" aria-label="Betrag in Euro" autocomplete="off"><span class="c">€</span></div>
+  <div class="amtbox" onclick="document.getElementById('qAmt').focus()"><input id="qAmt" inputmode="decimal" placeholder="0,00" aria-label="Betrag in Euro" autocomplete="off"><span class="c">€</span></div>
   <input class="qnote" id="qNote" placeholder="Notiz (optional), z. B. Tanken" autocomplete="off">
   <button class="btn wide" id="qAdd">Notieren</button>
   <p class="qempty" id="qEmpty">Noch nichts notiert in dieser Schicht.</p>
   <ul class="qlist" id="qList"></ul>
+  <p class="qhint" id="qHint" hidden>Tippe auf einen Eintrag, um ihn zu ändern.</p>
   <dl class="qsum" id="qSum"></dl>
   <button class="btn wide ghost" id="qTake">In den Tag übernehmen</button>
 </dialog>
@@ -895,6 +910,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   const DAYS_LONG = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
   const qList = ()=> Array.isArray(state.quick) ? state.quick : (state.quick = []);
   let qType = "pos";
+  let qEdit = -1;
   const hhmm = iso => { const d = new Date(iso); return isNaN(d) ? "" : pad(d.getHours())+":"+pad(d.getMinutes()); };
   const dayLong = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear(); };
   const dayShort = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MSHORT[d.getMonth()]; };
@@ -909,36 +925,58 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     if(!$("#quick").open) return;
     $("#qDay").textContent = dayShort(shiftDay());
     document.querySelectorAll("#quick [data-qt]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.qt===qType)));
+    if(qEdit >= q.length) qEdit = -1;
     $("#qList").innerHTML = q.map((e,i)=>{
       const t = QT[e.t] || QT.pos;
-      return '<li><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+t.name+(e.n?' <small>'+esc(e.n)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del" data-del="'+i+'" aria-label="Eintrag löschen">×</button></li>';
+      if(i === qEdit){
+        return '<li class="qedit" data-i="'+i+'"><div class="seg" role="group" aria-label="Art ändern">'+["pos","tip","exp"].map(k=>'<button data-et="'+k+'" aria-pressed="'+(e.t===k)+'"><span class="tdot '+QT[k].cls+'"></span>'+QT[k].name+'</button>').join("")+'</div>'
+          +'<div class="erow"><input class="eamt" inputmode="decimal" value="'+fmtIn(num(e.a))+'" aria-label="Betrag"><input class="enote" value="'+esc(e.n||"")+'" placeholder="Notiz" aria-label="Notiz"><button class="btn" data-done="1">Fertig</button></div></li>';
+      }
+      return '<li class="row" data-i="'+i+'"><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+t.name+(e.n?' <small>'+esc(e.n)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del" data-del="'+i+'" aria-label="Eintrag löschen">×</button></li>';
     }).join("");
     $("#qEmpty").hidden = q.length > 0;
+    $("#qHint").hidden = !q.length || qEdit >= 0;
+    renderQSums();
+  }
+  function renderQSums(){
+    const q = qList();
     const s = qSums();
     $("#qSum").innerHTML = ["pos","tip","exp"].map(t=>'<div><dt><span class="tdot '+QT[t].cls+'"></span>'+(t==="exp"?"Ausgaben":QT[t].name)+'</dt><dd>'+eur(s[t])+'</dd></div>').join("");
     $("#qTake").disabled = !q.length;
   }
-  function qFit(){ const i = $("#qAmt"); i.style.width = Math.max(4, (i.value || i.placeholder).length + 0.15) + "ch"; }
+  function qFit(){}
   $("#qAmt").addEventListener("input", qFit);
   function qAdd(){
     const inp = $("#qAmt"), a = num(inp.value);
     if(!(a > 0)){ inp.focus(); return; }
     qList().push({t:qType, a:Math.round(a*100)/100, n:$("#qNote").value.trim(), ts:new Date().toISOString()});
-    inp.value = ""; $("#qNote").value = ""; qFit();
+    inp.value = ""; $("#qNote").value = ""; qFit(); qEdit = -1;
     qPersist(); renderQuick();
     setStatus("Notiert: "+QT[qType].name+" "+eur(a));
     inp.focus();
   }
-  $("#plusBtn").onclick = ()=>{ $("#quick").showModal(); qFit(); renderQuick(); setTimeout(()=>$("#qAmt").focus(), 60); };
+  $("#plusBtn").onclick = ()=>{ qEdit = -1; $("#quick").showModal(); qFit(); renderQuick(); setTimeout(()=>$("#qAmt").focus(), 60); };
   document.querySelectorAll("#quick [data-qt]").forEach(x=>x.onclick = ()=>{ qType = x.dataset.qt; renderQuick(); $("#qAmt").focus(); });
   $("#qAdd").onclick = qAdd;
   $("#qAmt").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
   $("#qNote").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
   $("#qList").addEventListener("click", e=>{
-    const btn = e.target.closest("[data-del]"); if(!btn) return;
-    const i = +btn.dataset.del; const q = qList();
-    if(i>=0 && i<q.length){ q.splice(i,1); qPersist(); renderQuick(); }
+    const q = qList();
+    const del = e.target.closest("[data-del]");
+    if(del){ const i = +del.dataset.del; if(i>=0 && i<q.length){ q.splice(i,1); qEdit = -1; qPersist(); renderQuick(); } return; }
+    const et = e.target.closest("[data-et]");
+    if(et && qEdit>=0 && q[qEdit]){ q[qEdit].t = et.dataset.et; qPersist(); renderQuick(); return; }
+    if(e.target.closest("[data-done]")){ qEdit = -1; renderQuick(); return; }
+    if(e.target.closest(".qedit")) return;
+    const row = e.target.closest("li.row");
+    if(row){ qEdit = +row.dataset.i; renderQuick(); }
   });
+  $("#qList").addEventListener("input", e=>{
+    const q = qList(); if(qEdit<0 || !q[qEdit]) return;
+    if(e.target.classList.contains("eamt")){ const a = num(e.target.value); if(a > 0){ q[qEdit].a = Math.round(a*100)/100; qPersist(); renderQSums(); } }
+    else if(e.target.classList.contains("enote")){ q[qEdit].n = e.target.value.trim(); qPersist(); }
+  });
+  $("#qList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches(".eamt,.enote")){ e.preventDefault(); qEdit = -1; renderQuick(); } });
   function renderOk(){
     const k = $("#okDate").value || shiftDay();
     $("#okDayName").textContent = /^\d{4}-\d{2}-\d{2}$/.test(k) ? dayLong(k) : "";
