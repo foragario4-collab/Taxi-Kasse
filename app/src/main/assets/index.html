@@ -388,9 +388,11 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     <button id="qPlus" aria-label="Eins mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <p class="cinfo" id="qCinfo" hidden></p>
-  <div class="amtbox" onclick="document.getElementById('qAmt').focus()"><input id="qAmt" inputmode="decimal" placeholder="0,00" aria-label="Betrag in Euro" autocomplete="off"><span class="c">€</span></div>
-  <input class="qnote" id="qNote" placeholder="Notiz (optional), z. B. Tanken" autocomplete="off">
-  <button class="btn wide" id="qAdd">Notieren</button>
+  <form id="qForm" autocomplete="off" novalidate>
+  <div class="amtbox" onclick="document.getElementById('qAmt').focus()"><input id="qAmt" inputmode="decimal" enterkeyhint="done" placeholder="0,00" aria-label="Betrag in Euro" autocomplete="off"><span class="c">€</span></div>
+  <input class="qnote" id="qNote" enterkeyhint="done" placeholder="Notiz (optional), z. B. Tanken" autocomplete="off">
+  <button type="submit" class="btn wide" id="qAdd">Notieren</button>
+  </form>
   <p class="qempty" id="qEmpty">Noch nichts notiert in dieser Schicht.</p>
   <ul class="qlist" id="qList"></ul>
   <p class="qhint" id="qHint" hidden>Tippe auf einen Eintrag, um ihn zu ändern.</p>
@@ -967,7 +969,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
       const t = QT[e.t] || QT.pos;
       if(i === qEdit){
         return '<li class="qedit" data-i="'+i+'"><div class="seg" role="group" aria-label="Art ändern">'+["pos","tip","exp"].map(k=>'<button data-et="'+k+'" aria-pressed="'+(e.t===k)+'"><span class="tdot '+QT[k].cls+'"></span>'+QT[k].name+'</button>').join("")+'</div>'
-          +'<div class="erow"><input class="eamt" inputmode="decimal" value="'+fmtIn(num(e.a))+'" aria-label="Betrag"><input class="enote" value="'+esc(e.n||"")+'" placeholder="Notiz" aria-label="Notiz"><button class="btn" data-done="1">Fertig</button></div></li>';
+          +'<div class="erow"><input class="eamt" inputmode="decimal" enterkeyhint="done" value="'+fmtIn(num(e.a))+'" aria-label="Betrag"><input class="enote" enterkeyhint="done" value="'+esc(e.n||"")+'" placeholder="Notiz" aria-label="Notiz"><button class="btn" data-done="1">Fertig</button></div></li>';
       }
       return '<li class="row" data-i="'+i+'"><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+t.name+(e.n?' <small>'+esc(e.n)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del" data-del="'+i+'" aria-label="Eintrag löschen">×</button></li>';
     }).join("");
@@ -994,7 +996,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
       return;
     }
     const inp = $("#qAmt"), a = num(inp.value);
-    if(!(a > 0)){ inp.focus(); return; }
+    if(!(a > 0)){ if(document.activeElement===$("#qNote")) inp.focus(); return; }
     qList().push({t:qType, a:Math.round(a*100)/100, n:$("#qNote").value.trim(), ts:new Date().toISOString()});
     inp.value = ""; $("#qNote").value = ""; qFit(); qEdit = -1;
     qPersist(); renderQuick();
@@ -1006,9 +1008,11 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   document.querySelectorAll("#quick [data-qs]").forEach(x=>x.onclick = ()=>{ qSub = x.dataset.qs; renderQuick(); if(!isBarrier()) $("#qAmt").focus(); else if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
   $("#qMinus").onclick = ()=>{ if(qCount > 0){ qCount--; renderQuick(); } };
   $("#qPlus").onclick = ()=>{ if(qCount < 99){ qCount++; renderQuick(); } };
-  $("#qAdd").onclick = qAdd;
-  $("#qAmt").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
-  $("#qNote").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
+  // Notieren: Knopf, Enter oder „Fertig“ auf der Handy-Tastatur
+  $("#qForm").addEventListener("submit", e=>{ e.preventDefault(); qAdd(); });
+  const isEnter = e => e.key==="Enter" || e.keyCode===13;
+  $("#qAmt").addEventListener("keydown", e=>{ if(isEnter(e)){ e.preventDefault(); qAdd(); } });
+  $("#qNote").addEventListener("keydown", e=>{ if(isEnter(e)){ e.preventDefault(); qAdd(); } });
   $("#qList").addEventListener("click", e=>{
     const q = qList();
     const del = e.target.closest("[data-del]");
@@ -1025,7 +1029,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     if(e.target.classList.contains("eamt")){ const a = num(e.target.value); if(a > 0){ q[qEdit].a = Math.round(a*100)/100; qPersist(); renderQSums(); } }
     else if(e.target.classList.contains("enote")){ q[qEdit].n = e.target.value.trim(); qPersist(); }
   });
-  $("#qList").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches(".eamt,.enote")){ e.preventDefault(); qEdit = -1; renderQuick(); } });
+  $("#qList").addEventListener("keydown", e=>{ if((e.key==="Enter" || e.keyCode===13) && e.target.matches(".eamt,.enote")){ e.preventDefault(); qEdit = -1; renderQuick(); } });
   function renderOk(){
     const k = $("#okDate").value || shiftDay();
     $("#okDayName").textContent = /^\d{4}-\d{2}-\d{2}$/.test(k) ? dayLong(k) : "";
