@@ -430,9 +430,9 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   <h3>Schranke (Rückerstattung)</h3>
   <div class="edrow">
     <label class="f">Schranke kostet (€)<input inputmode="decimal" data-s="barrier"></label>
-    <label class="f">Rückerstattung je Fahrt (€)<input inputmode="decimal" data-s="barrierRef"></label>
+    <label class="f">Rückerstattung je Schranke (€)<input inputmode="decimal" data-s="barrierRef"></label>
   </div>
-  <p>Wird beim Schnell-Notieren unter „Ausgabe → Rückerstattung“ verwendet.</p>
+  <p>Der Preis wird beim Schnell-Notieren unter „Ausgabe → Rückerstattung“ als Ausgabe gezählt. Die Rückerstattung je Schranke ist nur zur Info, die echte Rückerstattung trägst du wie bisher in der Wochenabrechnung ein.</p>
   <h3>Sicherungskopie</h3>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <button class="iconbtn" id="exportBtn">Sicherungskopie erstellen</button>
@@ -962,7 +962,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     if(bar){
       $("#qCount").textContent = String(qCount);
       $("#qMinus").disabled = qCount <= 0;
-      $("#qCinfo").innerHTML = '<b>Schranke bezahlt: '+qCount+' × '+eur(price)+' = '+eur(qCount*price)+'</b><br>Rückerstattung je '+eur(back)+' kommt mit der Wochenabrechnung.';
+      $("#qCinfo").innerHTML = '<b>Schranke bezahlt: '+qCount+' × '+eur(price)+' = '+eur(qCount*price)+'</b><br>Zur Info: Uber erstattet je Schranke '+eur(back)+'. Das trägst du in der Wochenabrechnung ein.';
     }
     if(qEdit >= q.length) qEdit = -1;
     $("#qList").innerHTML = q.map((e,i)=>{
