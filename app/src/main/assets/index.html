@@ -55,7 +55,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 header.top{flex-wrap:wrap;row-gap:4px;gap:8px}
 header.top .tools{display:contents}
 header.top .brand{flex:1 1 auto;order:0}
-#themeBtn{order:1} #fileBtn{order:2} #openSettings{order:3}
+#plusBtn{order:1} #themeBtn{order:1} #fileBtn{order:2} #openSettings{order:3}
 #status{order:4;flex-basis:100%;font-size:.8rem}
 .iconbtn.round{width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;color:var(--ink)}
 .iconbtn.round svg{width:22px;height:22px;display:block}
@@ -189,6 +189,57 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
   .abr td input{width:56px}
   .edrow{gap:8px}
 }
+
+/* Schnell notieren */
+.plusbtn{position:relative}
+.plusbtn .badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--neg);color:#fff;font-size:.72rem;font-weight:700;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.plusbtn .badge[hidden]{display:none}
+dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px 0 0;border:none;border-top:1px solid var(--line);padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:88vh}
+@media (min-width:600px){dialog.sheet{margin:auto;max-width:440px;border-radius:18px;border:1px solid var(--line)}}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.qhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.qhead h2{margin:0}
+.qhead span{font-size:.85rem;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{border:none;background:none;border-radius:8px;padding:9px 4px;font-weight:500;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;font-size:.92rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tdot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.t-pos{background:var(--amber)} .t-tip{background:var(--bolt)} .t-exp{background:var(--neg)}
+.amtbox{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:16px 0 4px}
+.amtbox input{width:4.5ch;min-width:0;max-width:72vw;border:none;background:transparent;text-align:center;padding:0;font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:3.1rem;line-height:1.1;color:var(--ink)}
+.amtbox input::placeholder{color:var(--muted);opacity:.55}
+.amtbox input:focus{outline:none}
+.amtbox .c{font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:1.8rem;color:var(--muted)}
+.qnote{display:block;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:10px 12px;font-size:1rem;color:var(--ink);margin:12px 0 10px}
+.qnote:focus{border-color:var(--amber);outline:none}
+.btn.wide{width:100%;padding:12px;font-size:1rem;border-radius:10px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.qlist{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.qlist:empty{display:none}
+.qlist li{display:grid;grid-template-columns:44px 14px minmax(0,1fr) auto 30px;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.qlist .tm{color:var(--muted);font-size:.82rem}
+.qlist .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlist .lb small{color:var(--muted);font-size:.8rem}
+.qlist .am{font-weight:600;white-space:nowrap}
+.qlist .am.minus{color:var(--neg)}
+.qlist .del{border:none;background:none;color:var(--muted);font-size:1.15rem;line-height:1;padding:4px;justify-self:end;cursor:pointer}
+.qempty{text-align:center;color:var(--muted);font-size:.88rem;margin:16px 0 4px}
+.qsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
+.qsum div{background:var(--bg);border-radius:9px;padding:8px 10px}
+.qsum dt{font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:5px}
+.qsum dd{margin:2px 0 0;font-weight:600}
+dialog.ok h2{margin-bottom:8px}
+dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
+.daypick{display:inline-block;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;font-size:.95rem;color:var(--ink);margin:0 0 6px;min-height:38px}
+.okday{font-size:.85rem;color:var(--muted);margin:0 0 10px}
+.oklines{list-style:none;margin:0;padding:0}
+.oklines li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.94rem}
+.oklines .lab{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.oklines .nm{display:flex;align-items:center;gap:7px}
+.oklines small{color:var(--muted);font-size:.78rem}
+.oklines b{white-space:nowrap}
+.okbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.okbtns .btn{padding:11px;border-radius:10px;font-size:1rem}
 </style>
 <script>try{var t=localStorage.getItem("taxikasse-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -198,6 +249,7 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
     <div class="brand"><span class="roof" aria-hidden="true"></span>Taxi-Kasse</div>
     <div class="tools">
       <span class="status" id="status"></span>
+      <button class="iconbtn round plusbtn" id="plusBtn" aria-label="Schnell notieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="badge" id="plusBadge" hidden></span></button>
       <button class="iconbtn round" id="themeBtn"></button>
       <button class="iconbtn" id="fileBtn" hidden></button>
       <button class="iconbtn round" id="openSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
@@ -294,6 +346,32 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
     </div>
   </div>
 </div>
+
+<dialog class="sheet" id="quick">
+  <div class="grab"></div>
+  <div class="qhead"><h2>Schicht notieren</h2><span id="qDay"></span></div>
+  <div class="seg" role="group" aria-label="Art">
+    <button data-qt="pos" aria-pressed="true"><span class="tdot t-pos"></span>myPOS</button>
+    <button data-qt="tip" aria-pressed="false"><span class="tdot t-tip"></span>Einsteiger</button>
+    <button data-qt="exp" aria-pressed="false"><span class="tdot t-exp"></span>Ausgabe</button>
+  </div>
+  <div class="amtbox"><input id="qAmt" inputmode="decimal" placeholder="0,00" aria-label="Betrag in Euro" autocomplete="off"><span class="c">€</span></div>
+  <input class="qnote" id="qNote" placeholder="Notiz (optional), z. B. Tanken" autocomplete="off">
+  <button class="btn wide" id="qAdd">Notieren</button>
+  <p class="qempty" id="qEmpty">Noch nichts notiert in dieser Schicht.</p>
+  <ul class="qlist" id="qList"></ul>
+  <dl class="qsum" id="qSum"></dl>
+  <button class="btn wide ghost" id="qTake">In den Tag übernehmen</button>
+</dialog>
+
+<dialog class="ok" id="quickOk">
+  <h2>In den Tag übernehmen?</h2>
+  <input type="date" class="daypick" id="okDate" aria-label="Tag">
+  <p class="okday" id="okDayName"></p>
+  <ul class="oklines" id="okLines"></ul>
+  <p class="sub">Die Beträge werden dazugezählt, nichts wird überschrieben. Danach ist die Notizliste leer.</p>
+  <div class="okbtns"><button class="btn ghost" id="okCancel">Abbrechen</button><button class="btn" id="okTake">Übernehmen</button></div>
+</dialog>
 
 <dialog id="settings">
   <h2>Einstellungen</h2>
@@ -655,7 +733,7 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
     if(NATIVE){ let ok = false; try{ ok = NATIVE.save(json) !== false; }catch(e){} saveFail = !ok; if(!ok) setStatus("Speichern fehlgeschlagen! Mach eine Sicherungskopie.", true); }
     try{ localStorage.setItem(LS, json); localStorage.setItem(LS+"-at", String(Date.now())); }catch(e){}
   }
-  function useSaved(r){ const p = JSON.parse(r); if(!p || typeof p!=="object") return false; state = {days:p.days||{}, weeks:p.weeks||{}, settings:{...DEF, ...(p.settings||{})}}; return true; }
+  function useSaved(r){ const p = JSON.parse(r); if(!p || typeof p!=="object") return false; state = {days:p.days||{}, weeks:p.weeks||{}, settings:{...DEF, ...(p.settings||{})}, quick:Array.isArray(p.quick)?p.quick:[]}; return true; }
   function readLocal(){
     if(NATIVE){ try{ const r = NATIVE.load(); if(r && useSaved(r)) return; }catch(e){} }
     try{ const r = localStorage.getItem(LS); if(r) useSaved(r); }catch(e){}
@@ -693,7 +771,7 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
             renderAll(true);
             return;
           }
-          state = {days:{}, weeks:{}, settings:{...DEF}};
+          state = {days:{}, weeks:{}, settings:{...DEF}, quick:state.quick||[]};
         }
         col = c;
         snap.docs.forEach(d=>{ if(d.exists) applyDoc(d.id, d.data()); });
@@ -741,7 +819,7 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
         let localAt = 0; try{ localAt = +localStorage.getItem(LS+"-at")||0; }catch(e){}
         const localHas = Object.keys(state.days).length || Object.keys(state.weeks).length;
         if(!(localHas && fh===h && localAt > fileAt+1000)){
-          state = {days:p.days||{}, weeks:p.weeks||{}, settings:{...DEF, ...(p.settings||{})}};
+          state = {days:p.days||{}, weeks:p.weeks||{}, settings:{...DEF, ...(p.settings||{})}, quick:Array.isArray(p.quick)?p.quick:(state.quick||[])};
           writeLocal();
         }
       }
@@ -812,6 +890,92 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
   };
 
   // ---------- App: Zurück-Taste und Updates ----------
+  // ---------- Schnell notieren ----------
+  const QT = {pos:{name:"myPOS", long:"myPOS", cls:"t-pos"}, tip:{name:"Einsteiger", long:"Einsteiger & Trinkgeld", cls:"t-tip"}, exp:{name:"Ausgabe", long:"Ausgaben", cls:"t-exp"}};
+  const DAYS_LONG = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+  const qList = ()=> Array.isArray(state.quick) ? state.quick : (state.quick = []);
+  let qType = "pos";
+  const hhmm = iso => { const d = new Date(iso); return isNaN(d) ? "" : pad(d.getHours())+":"+pad(d.getMinutes()); };
+  const dayLong = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear(); };
+  const dayShort = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MSHORT[d.getMonth()]; };
+  function shiftDay(){ const q = qList(); if(q.length){ const d = new Date(q[0].ts); if(!isNaN(d)) return key(d); } return key(new Date()); }
+  function qSums(){ const s = {pos:0, tip:0, exp:0}; qList().forEach(e=>{ if(s[e.t]!==undefined) s[e.t] += num(e.a); }); return s; }
+  const fmtIn = n => (Math.round(n*100)/100).toFixed(2).replace(".", ",");
+  function qPersist(){ writeLocal(); localStatus(); }
+  function renderQuick(){
+    const q = qList(), b = $("#plusBadge");
+    b.hidden = !q.length; b.textContent = q.length > 99 ? "99+" : String(q.length);
+    $("#plusBtn").setAttribute("aria-label", q.length ? "Schnell notieren, "+q.length+" offen" : "Schnell notieren");
+    if(!$("#quick").open) return;
+    $("#qDay").textContent = dayShort(shiftDay());
+    document.querySelectorAll("#quick [data-qt]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.qt===qType)));
+    $("#qList").innerHTML = q.map((e,i)=>{
+      const t = QT[e.t] || QT.pos;
+      return '<li><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+t.name+(e.n?' <small>'+esc(e.n)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del" data-del="'+i+'" aria-label="Eintrag löschen">×</button></li>';
+    }).join("");
+    $("#qEmpty").hidden = q.length > 0;
+    const s = qSums();
+    $("#qSum").innerHTML = ["pos","tip","exp"].map(t=>'<div><dt><span class="tdot '+QT[t].cls+'"></span>'+(t==="exp"?"Ausgaben":QT[t].name)+'</dt><dd>'+eur(s[t])+'</dd></div>').join("");
+    $("#qTake").disabled = !q.length;
+  }
+  function qFit(){ const i = $("#qAmt"); i.style.width = Math.max(4, (i.value || i.placeholder).length + 0.15) + "ch"; }
+  $("#qAmt").addEventListener("input", qFit);
+  function qAdd(){
+    const inp = $("#qAmt"), a = num(inp.value);
+    if(!(a > 0)){ inp.focus(); return; }
+    qList().push({t:qType, a:Math.round(a*100)/100, n:$("#qNote").value.trim(), ts:new Date().toISOString()});
+    inp.value = ""; $("#qNote").value = ""; qFit();
+    qPersist(); renderQuick();
+    setStatus("Notiert: "+QT[qType].name+" "+eur(a));
+    inp.focus();
+  }
+  $("#plusBtn").onclick = ()=>{ $("#quick").showModal(); qFit(); renderQuick(); setTimeout(()=>$("#qAmt").focus(), 60); };
+  document.querySelectorAll("#quick [data-qt]").forEach(x=>x.onclick = ()=>{ qType = x.dataset.qt; renderQuick(); $("#qAmt").focus(); });
+  $("#qAdd").onclick = qAdd;
+  $("#qAmt").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
+  $("#qNote").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
+  $("#qList").addEventListener("click", e=>{
+    const btn = e.target.closest("[data-del]"); if(!btn) return;
+    const i = +btn.dataset.del; const q = qList();
+    if(i>=0 && i<q.length){ q.splice(i,1); qPersist(); renderQuick(); }
+  });
+  function renderOk(){
+    const k = $("#okDate").value || shiftDay();
+    $("#okDayName").textContent = /^\d{4}-\d{2}-\d{2}$/.test(k) ? dayLong(k) : "";
+    const cur = state.days[k] || {}, s = qSums(), map = {pos:"pos", tip:"tip", exp:"exp"};
+    $("#okLines").innerHTML = ["pos","tip","exp"].filter(t=>s[t]>0).map(t=>{
+      const before = num(cur[map[t]]), after = before + s[t];
+      return '<li><span class="lab"><span class="nm"><span class="tdot '+QT[t].cls+'"></span>'+QT[t].long+'</span><small>bisher '+eur(before)+' → neu '+eur(after)+'</small></span><b>+ '+eur(s[t])+'</b></li>';
+    }).join("");
+  }
+  $("#qTake").onclick = ()=>{
+    if(!qList().length) return;
+    $("#okDate").value = shiftDay();
+    renderOk();
+    $("#quickOk").showModal();
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  };
+  $("#okDate").addEventListener("change", renderOk);
+  $("#okCancel").onclick = ()=> $("#quickOk").close();
+  $("#okTake").onclick = ()=>{
+    const k = $("#okDate").value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !qList().length){ $("#quickOk").close(); return; }
+    const s = qSums(), cur = {...(state.days[k]||{})};
+    if(s.pos) cur.pos = fmtIn(num(cur.pos) + s.pos);
+    if(s.tip) cur.tip = fmtIn(num(cur.tip) + s.tip);
+    if(s.exp) cur.exp = fmtIn(num(cur.exp) + s.exp);
+    const notes = qList().map(e=>e.n).filter(Boolean);
+    if(notes.length){ const old = String(cur.note||"").trim(); cur.note = (old ? old+", " : "") + notes.join(", "); }
+    state.days[k] = cur;
+    state.quick = [];
+    save("d-"+k, cur);
+    $("#quickOk").close(); $("#quick").close();
+    selDay = k; const d = fromKey(k); viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderAll(true); renderQuick();
+    setStatus("Übernommen in "+dayShort(k));
+  };
+  renderQuick();
+
   window.taxiBack = ()=>{ const d = document.querySelector("dialog[open]"); if(d){ d.close(); return true; } return false; };
   function fmtMB(b){ return b>0 ? " ("+new Intl.NumberFormat("de-AT",{minimumFractionDigits:1,maximumFractionDigits:1}).format(b/1e6)+" MB)" : ""; }
   let updWasBusy = false;
@@ -841,6 +1005,7 @@ dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
 
   readLocal();
   renderAll(true);
+  renderQuick();
   localStatus();
   paintFileBtn();
   initFile();
