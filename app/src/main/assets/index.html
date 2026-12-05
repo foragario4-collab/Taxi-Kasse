@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Taxi-Kasse</title>
+<style>
+:root{
+  --bg:#EEF0EC; --surface:#FFFFFF; --ink:#1C2226; --muted:#5E676C; --line:#D3D8D4;
+  --amber:#E8A317; --amber-ink:#8A5A00; --amber-soft:#FBEFD2;
+  --meter:#1E262B; --meter-ink:#F2B632; --meter-dim:#8C969B;
+  --uber:#1C2226; --bolt:#2E9E62; --neg:#B5442F; --pos:#2E7D4F;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14191C; --surface:#1C2327; --ink:#E7EAE8; --muted:#9AA3A7; --line:#2E373B;
+    --amber:#F2B632; --amber-ink:#F2B632; --amber-soft:#3A3120;
+    --meter:#0E1214; --meter-ink:#F2B632; --meter-dim:#7D878C;
+    --uber:#E7EAE8; --bolt:#4CC283; --neg:#E07A62; --pos:#5CC48A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14191C; --surface:#1C2327; --ink:#E7EAE8; --muted:#9AA3A7; --line:#2E373B;
+  --amber:#F2B632; --amber-ink:#F2B632; --amber-soft:#3A3120;
+  --meter:#0E1214; --meter-ink:#F2B632; --meter-dim:#7D878C;
+  --uber:#E7EAE8; --bolt:#4CC283; --neg:#E07A62; --pos:#5CC48A;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+*{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.status.warn{color:var(--neg)}
+.updbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:10px;padding:10px 12px;margin:0 0 16px}
+.updbar[hidden]{display:none}
+.updbar span{font-size:.92rem;font-weight:500}
+.updbar .btn{padding:8px 14px;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:default}
+.appinfo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.appinfo p{margin:0}
+#exportBtn,#importBtn{flex:1 1 100%;padding:10px 12px}
+header.top{flex-wrap:wrap;row-gap:4px;gap:8px}
+header.top .tools{display:contents}
+header.top .brand{flex:1 1 auto;order:0}
+#themeBtn{order:1} #fileBtn{order:2} #openSettings{order:3}
+#status{order:4;flex-basis:100%;font-size:.8rem}
+.iconbtn.round{width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;color:var(--ink)}
+.iconbtn.round svg{width:22px;height:22px;display:block}
+@media (max-width:480px){
+  .tblwrap{margin-left:-12px;margin-right:-12px;padding:0 12px}
+}
+.iconbtn.warnbtn{border-color:var(--amber);color:var(--amber-ink);font-weight:600}
+.brand{font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:1.6rem;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
+.roof{display:inline-block;width:28px;height:14px;background:var(--amber);border-radius:4px 4px 2px 2px;position:relative}
+.roof::after{content:"";position:absolute;left:6px;right:6px;top:4px;height:3px;background:var(--meter);border-radius:2px;opacity:.55}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--muted)}
+.iconbtn:hover{color:var(--ink);border-color:var(--muted)}
+.status{font-size:.82rem;color:var(--muted)}
+
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:1.25rem;margin:0 0 10px}
+h3{font-size:.95rem;font-weight:600;margin:0 0 8px;color:var(--muted)}
+
+/* calendar */
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhead h2{margin:0}
+.navbtns{display:flex;gap:6px}
+.cal{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:3px}
+.cal .wd{font-size:.75rem;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal .kw{font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed",sans-serif;font-size:.8rem;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:none;background:none;padding:0}
+.cal .kw.sel{background:var(--amber);color:#1C2226;font-weight:700}
+.day{position:relative;border:1px solid transparent;background:var(--bg);border-radius:6px;min-height:56px;padding:4px 5px 8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.day.out{opacity:.38}
+.day.inweek{background:var(--amber-soft)}
+.day.sel{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.day .d{font-size:.85rem;font-weight:600}
+.day.today .d{text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:2px;text-underline-offset:3px}
+.day .top{display:flex;justify-content:space-between;align-items:center;gap:2px}
+.dots{display:flex;gap:3px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+.dot.inc{background:var(--amber)}
+.dot.exp{background:var(--neg)}
+.legend{display:flex;gap:16px;margin-top:8px;font-size:.8rem;color:var(--muted)}
+.legend > span{display:flex;align-items:center;gap:6px}
+.day .amt{font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--amber);border-radius:0 2px 0 0}
+.monthsum{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+.monthsum b{color:var(--ink);font-weight:600}
+
+/* day editor */
+.editor{margin-top:16px}
+.edrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}
+label.f input{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:8px 10px;font-size:1rem;color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
+label.f input:focus{border-color:var(--amber);outline:none;box-shadow:0 0 0 2px var(--amber-soft)}
+.f .tag{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+label.f .calc{font-size:.78rem;color:var(--muted);height:1.25rem;line-height:1.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+label.f .calc.bad{color:var(--neg)}
+.edfoot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.9rem}
+.edfoot b{font-weight:700}
+.linkbtn{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0;font-size:.85rem}
+
+/* meter */
+.meter{background:var(--meter);color:var(--meter-dim);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:1fr;gap:10px}
+.meter .bigs{display:flex;flex-wrap:wrap;gap:12px 44px;align-items:flex-end}
+.meter .wk{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
+.meter .wk strong{color:#E7EAE8;font-weight:600}
+.meter .big{font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:clamp(2.5rem,7vw,3.9rem);line-height:1;color:var(--meter-ink);letter-spacing:.01em;text-shadow:0 0 18px rgba(242,182,50,.25)}
+.meter .big.alt{color:#E7EAE8;text-shadow:none}
+.meter .big.neg{color:#E07A62;text-shadow:none}
+.meter .biglbl{font-size:.85rem;margin-top:4px}
+.meter dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 20px;margin:4px 0 0;padding-top:12px;border-top:1px solid #2E383D}
+@media (max-width:700px){.meter dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter dt{font-size:.78rem}
+.meter dd{margin:0;color:#E7EAE8;font-size:1.05rem;font-weight:500}
+.meter .mode{grid-column:1/-1;display:inline-flex;justify-self:start;border:1px solid #3A454B;border-radius:8px;padding:2px;gap:2px;margin:4px 0 8px}
+.meter .mode button{background:transparent;border:none;color:#C9D0D3;border-radius:6px;padding:6px 14px;cursor:pointer;font-weight:500;white-space:nowrap}
+.meter .mode button[aria-pressed="true"]{background:var(--meter-ink);color:#1C2226;font-weight:600}
+dialog h3{margin:14px 0 0}
+.meter .wnav{display:flex;gap:6px}
+.meter .wnav button{background:transparent;border:1px solid #3A454B;color:#C9D0D3;border-radius:7px;padding:3px 10px;cursor:pointer}
+.meter .wnav button:hover{border-color:var(--meter-ink);color:var(--meter-ink)}
+
+/* tables */
+.tblwrap{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;color:var(--muted);font-size:.8rem;vertical-align:bottom;white-space:normal;line-height:1.2}
+tbody tr.clickable{cursor:pointer}
+tbody tr.clickable:hover td{background:var(--bg)}
+tbody tr.seld td{background:var(--amber-soft)}
+tfoot td{font-weight:700;border-bottom:none;border-top:2px solid var(--ink)}
+td.zero{color:var(--muted)}
+.sub{display:block;font-size:.72rem;color:var(--muted);font-weight:400}
+
+.cols2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media (max-width:700px){.cols2{grid-template-columns:minmax(0,1fr)}}
+.abr td input{width:62px;text-align:right;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 6px;font-variant-numeric:tabular-nums}
+.abr td input:focus{border-color:var(--amber);outline:none}
+.abr .head-u{color:var(--uber)} .abr .head-b{color:var(--bolt)}
+.lines{list-style:none;margin:0;padding:0;font-size:.92rem}
+.lines li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.lines li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.abr th,.abr td{padding:7px 4px}
+.lines li.minus span:last-child{color:var(--neg)}
+.lines li.strong{font-weight:700;border-bottom:none;border-top:2px solid var(--ink);margin-top:2px;font-size:1.02rem}
+.lines li.quiet{color:var(--muted)}
+.lines li.head{border-bottom:none;padding:16px 0 2px;font-weight:600;color:var(--muted);font-size:.85rem}
+.lines li.head:first-child{padding-top:0}
+.lines li.head span:last-child{display:none}
+.hint{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+
+/* settings dialog */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px;max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(10,14,16,.45)}
+dialog .edrow{margin:12px 0}
+dialog p{font-size:.85rem;color:var(--muted);margin:4px 0 0}
+.btn{background:var(--amber);color:#1C2226;border:none;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:480px){
+  .wrap{padding:12px 10px 40px}
+  .panel{padding:12px}
+  .cal{grid-template-columns:22px repeat(7,minmax(0,1fr));gap:2px}
+  .day{min-height:48px;padding:3px 3px 6px}
+  .day .top{flex-wrap:wrap}
+  .day .amt{font-size:.68rem}
+  .day .amt .cur{display:none}
+  .dot{width:6px;height:6px}
+  .dots{gap:2px}
+  .meter{padding:14px}
+  .meter .mode button{padding:6px 10px}
+  .abr td input{width:56px}
+  .edrow{gap:8px}
+}
+</style>
+<script>try{var t=localStorage.getItem("taxikasse-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="roof" aria-hidden="true"></span>Taxi-Kasse</div>
+    <div class="tools">
+      <span class="status" id="status"></span>
+      <button class="iconbtn round" id="themeBtn"></button>
+      <button class="iconbtn" id="fileBtn" hidden></button>
+      <button class="iconbtn round" id="openSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+    </div>
+  </header>
+
+  <div class="updbar" id="updBar" hidden><span id="updText"></span><button class="btn" id="updBtn"></button></div>
+
+  <div class="grid">
+    <!-- LEFT: calendar + day editor -->
+    <div>
+      <section class="panel">
+        <div class="calhead">
+          <h2 id="monthTitle"></h2>
+          <div class="navbtns">
+            <button class="iconbtn" id="prevM" aria-label="Vorheriger Monat">‹</button>
+            <button class="iconbtn" id="todayBtn">Heute</button>
+            <button class="iconbtn" id="nextM" aria-label="Nächster Monat">›</button>
+          </div>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="monthsum" id="monthSum"></div>
+        <div class="legend"><span><span class="dot inc"></span>Einnahmen</span><span><span class="dot exp"></span>Ausgaben</span></div>
+      </section>
+
+      <section class="panel editor" id="editor">
+        <h2 id="edTitle"></h2>
+        <div class="edrow">
+          <label class="f"><span><span class="tag" style="background:var(--uber)"></span>Uber Stand in der App</span><input inputmode="decimal" data-k="uberStand"><span class="calc" id="edUV"></span></label>
+          <label class="f"><span><span class="tag" style="background:var(--bolt)"></span>Bolt Stand in der App</span><input inputmode="decimal" data-k="boltStand"><span class="calc" id="edBV"></span></label>
+          <label class="f">Einsteiger &amp; Trinkgeld (bar)<input inputmode="decimal" data-k="tip" placeholder="0"></label>
+          <label class="f">myPOS (Karte)<input inputmode="decimal" data-k="pos" placeholder="0"></label>
+          <label class="f">Ausgaben (Sprit, Wäsche …)<input inputmode="decimal" data-k="exp" placeholder="0"></label>
+          <label class="f">Notiz<input data-k="note" placeholder="optional"></label>
+        </div>
+        <p class="hint">Trag am Ende des Tages den Stand ein, den die App zeigt. Den Tagesverdienst rechnet die Kasse selbst aus. Die Apps fangen jeden Montag wieder bei 0 an.</p>
+        <div class="edfoot">
+          <span>Umsatz heute: <b id="edUms">0,00 €</b></span>
+          <button class="linkbtn" id="clearDay">Tag leeren</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT: week -->
+    <div>
+      <section class="meter" id="meter">
+        <div class="wk"><span id="wkLabel"></span>
+          <span class="wnav"><button id="prevW" aria-label="Vorherige Woche">‹</button><button id="nextW" aria-label="Nächste Woche">›</button></span>
+        </div>
+        <div class="mode" role="group" aria-label="Welches Auto"><button data-mode="rent">Gemietetes Auto</button><button data-mode="own">Eigenes Auto</button></div>
+        <div class="bigs">
+          <div><div class="big" id="mGewinn">0,00 €</div><div class="biglbl">Gewinn diese Woche</div></div>
+          <div><div class="big alt" id="mAus">0,00 €</div><div class="biglbl" id="mAusL">Bar bei Abholung</div></div>
+        </div>
+        <dl>
+          <div><dt>Umsatz</dt><dd id="mUms"></dd></div>
+          <div><dt>Ausgaben</dt><dd id="mExp"></dd></div>
+          <div><dt>Bar von App-Kunden</dt><dd id="mBar"></dd></div>
+          <div><dt>Einsteiger &amp; Trinkgeld</dt><dd id="mTip"></dd></div>
+          <div><dt>Rückerstattung</dt><dd id="mRef"></dd></div>
+        </dl>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <h2>Woche im Detail</h2>
+        <div class="tblwrap" style="margin-top:0">
+          <table id="weekTbl">
+            <thead><tr>
+              <th>Tag</th><th>Stand</th><th>Verdienst<span class="sub">Uber + Bolt</span></th><th>Einsteiger &amp; Trinkgeld</th><th>myPOS</th><th>Umsatz</th><th>Ausgaben</th><th>Umsatz exkl. Miete</th>
+            </tr></thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+
+        <div class="cols2">
+          <div>
+            <h3>Abrechnung der Apps</h3>
+            <div class="tblwrap" style="margin-top:0">
+              <table class="abr" id="abrTbl">
+                <thead><tr><th></th><th class="head-u">Uber</th><th class="head-b">Bolt</th><th>myPOS</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="hint">Rückerstattung und Barzahlungen trägst du einmal pro Woche aus der App-Abrechnung ein. Die Rückerstattung ist ein Plus für dich und steckt schon in „Bar bei Abholung“. Was du selbst ausgelegt hast (zum Beispiel Schranke), trägst du am Tag bei Ausgaben ein.</p>
+            <div style="text-align:right;margin-top:8px"><button class="linkbtn" id="clearWeek">Abrechnung leeren</button></div>
+          </div>
+          <div>
+            <h3>Was übrig bleibt</h3>
+            <ul class="lines" id="lines"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog id="settings">
+  <h2>Einstellungen</h2>
+  <div class="edrow">
+  </div>
+  <h3>Gemietetes Auto</h3>
+  <div class="edrow">
+    <label class="f">Miete pro Woche (€)<input inputmode="decimal" data-s="rent"></label>
+    <label class="f">Abzug in %<input inputmode="decimal" data-s="feePct"></label>
+    <label class="f">Abzug erst ab (€)<input inputmode="decimal" data-s="feeFree"></label>
+  </div>
+  <p>Der Abzug wird nur auf den Betrag über „Abzug erst ab“ berechnet. Stell den Wert auf 0, wenn er vom ganzen Gesamtbetrag abgeht.</p>
+  <h3>Eigenes Auto</h3>
+  <div class="edrow">
+    <label class="f">Miete pro Woche (€)<input inputmode="decimal" data-s="ownCar"></label>
+    <label class="f">SVS pro Monat (€)<input inputmode="decimal" data-s="svs"></label>
+    <label class="f">Autoversicherung pro Monat (€)<input inputmode="decimal" data-s="vers"></label>
+  </div>
+  <p>Monatliche Kosten werden auf die Woche umgerechnet (× 12 ÷ 52). Mit eigenem Auto fällt der Abzug weg.</p>
+  <h3>Sicherungskopie</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <button class="iconbtn" id="exportBtn">Sicherungskopie erstellen</button>
+    <button class="iconbtn" id="importBtn">Sicherungskopie einspielen</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <p>Für den Notfall oder zum Umziehen auf ein anderes Gerät. Die Kopie öffnest du nicht direkt, sondern spielst sie hier wieder ein.</p>
+  <h3 id="appHead" hidden>App</h3>
+  <div class="appinfo" id="appInfo" hidden>
+    <p id="appVer"></p>
+    <button class="iconbtn" id="appUpd">Nach Updates suchen</button>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="closeSettings">Fertig</button></div>
+</dialog>
+
+<dialog id="fileDlg">
+  <h2>Speicherdatei</h2>
+  <p>Wähl einmal eine Datei. Danach speichert die App jede Eingabe automatisch dort hinein und lädt sie beim Öffnen von selbst.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+    <button class="btn" id="fileNew">Neue Datei anlegen</button>
+    <button class="iconbtn" id="fileOpen">Vorhandene Datei öffnen</button>
+  </div>
+  <p id="fileInfo"></p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+    <button class="linkbtn" id="fileDisconnect" hidden>Verbindung trennen</button>
+    <button class="iconbtn" id="fileClose" style="margin-left:auto">Schließen</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  const DEF = {rent:500, ownCar:230, feePct:10, feeFree:1200, svs:0, vers:0, mode:"rent"};
+  const LS = "taxikasse-v1";
+  let state = {days:{}, weeks:{}, settings:{...DEF}};
+  let col = null; // db collection
+  const pendingIds = new Set();
+
+  // ---------- helpers ----------
+  const $ = s => document.querySelector(s);
+  const pad = n => String(n).padStart(2,"0");
+  const key = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  const fromKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y,m-1,d); };
+  const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+  const monday = d => { const x = new Date(d.getFullYear(),d.getMonth(),d.getDate()); const wd = (x.getDay()+6)%7; return addDays(x,-wd); };
+  function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day = t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y0 = new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y0)/864e5+1)/7); }
+  const num = v => { if(v===undefined||v===null||v==="") return 0; const n = parseFloat(String(v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
+  const fmtN = new Intl.NumberFormat("de-AT",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const eur = n => fmtN.format(Math.abs(n)<0.005?0:n)+" €";
+  const eurShort = n => new Intl.NumberFormat("de-AT",{maximumFractionDigits:0}).format(n)+" €";
+  const MONTHS = ["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  const MSHORT = ["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sep.","Okt.","Nov.","Dez."];
+  const WD = ["Mo.","Di.","Mi.","Do.","Fr.","Sa.","So."];
+  const S = () => ({...DEF, ...state.settings});
+
+  // ---------- calculations ----------
+  const filled = v => v!==undefined && v!==null && String(v).trim()!=="";
+  // Stand aus der App: Tagesverdienst = Stand heute − Stand am Vortag (die App startet jeden Montag bei 0)
+  function weekDays(mon){
+    let pu = 0, pb = 0; const out = [];
+    for(let i=0;i<7;i++){
+      const k = key(addDays(mon,i)), d = state.days[k]||{};
+      const uPrev = pu, bPrev = pb;
+      let uber, bolt;
+      if(filled(d.uberStand)){ const st = num(d.uberStand); uber = st-pu; pu = st; } else { uber = num(d.uber); pu += uber; }
+      if(filled(d.boltStand)){ const st = num(d.boltStand); bolt = st-pb; pb = st; } else { bolt = num(d.bolt); pb += bolt; }
+      const tip=num(d.tip), pos=num(d.pos), exp=num(d.exp);
+      const verd = uber+bolt, ums = verd+tip+pos;
+      const has = filled(d.uberStand)||filled(d.boltStand)||(uber||bolt||tip||pos||exp)!==0;
+      out.push({uber,bolt,tip,pos,exp,verd,ums,exkl:ums-exp,has,uStand:pu,bStand:pb,uPrev,bPrev});
+    }
+    return out;
+  }
+  function dotsFor(k){
+    const d = state.days[k]||{};
+    const inc = ["uberStand","boltStand","uber","bolt","pos","tip"].some(f=>num(d[f])!==0);
+    const ex = num(d.exp)!==0;
+    return (inc||ex) ? '<span class="dots" aria-hidden="true">'+(inc?'<span class="dot inc"></span>':'')+(ex?'<span class="dot exp"></span>':'')+'</span>' : '';
+  }
+  function dayCalc(k){ const dt = fromKey(k); return weekDays(monday(dt))[(dt.getDay()+6)%7]; }
+  function weekCalc(mon){
+    const s = S();
+    const days = []; let stand=0;
+    const T = {uber:0,bolt:0,tip:0,pos:0,exp:0,verd:0,ums:0,exkl:0,worked:0,has:false};
+    const wd = weekDays(mon);
+    for(let i=0;i<7;i++){
+      const dt = addDays(mon,i), k = key(dt), c = wd[i];
+      stand += c.verd; c.stand = stand; c.k = k; c.dt = dt; days.push(c);
+      for(const f of ["uber","bolt","tip","pos","exp","verd","ums","exkl"]) T[f]+=c[f];
+      if(c.verd>0||c.ums>0) T.worked++;
+      if(c.has) T.has = true;
+    }
+    const w = state.weeks[key(mon)]||{};
+    const uRef=num(w.uRef), uCash=num(w.uCash), bRef=num(w.bRef), bCash=num(w.bCash);
+    if(uRef||uCash||bRef||bCash) T.has = true;
+    const uSum=T.uber+uRef, bSum=T.bolt+bRef;
+    const gesamt = uSum+bSum+T.pos;
+    const mode = (w.car || s.mode || "rent");
+    const own = mode==="own";
+    const abzugRent = Math.max(0, gesamt-s.feeFree)*s.feePct/100;
+    const barSchon = uCash+bCash;
+    const barGes = barSchon+T.tip;
+    const rent = T.has ? s.rent : 0;
+    const ausRent = gesamt-abzugRent-barSchon-rent;
+    const gewRent = ausRent+barGes-T.exp;
+    const carCost = T.has ? s.ownCar : 0;
+    const svsW = T.has ? num(s.svs)*12/52 : 0;
+    const versW = T.has ? num(s.vers)*12/52 : 0;
+    const ausOwn = gesamt-barSchon-carCost;
+    const gewOwn = ausOwn+barGes-T.exp-svsW-versW;
+    const abzug = own?0:abzugRent;
+    return {days,T,w:{uRef,uCash,bRef,bCash},uSum,bSum,uNet:uSum-uCash,bNet:bSum-bCash,gesamt,mode,abzug,nachAbzug:gesamt-abzug,barSchon,barGes,rent,carCost,svsW,versW,auszahlung:own?ausOwn:ausRent,gewinn:own?gewOwn:gewRent,gewRent,gewOwn,avg:T.worked?T.verd/T.worked:0};
+  }
+
+  // ---------- ui state ----------
+  let selDay = key(new Date());
+  let viewMonth = new Date(); viewMonth.setDate(1);
+
+  // ---------- render ----------
+  function renderCal(){
+    const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+    $("#monthTitle").textContent = MONTHS[m]+" "+y;
+    const cal = $("#cal"); cal.innerHTML = "";
+    const head = document.createElement("div"); head.className="wd"; head.textContent="KW"; cal.appendChild(head);
+    WD.forEach(w=>{ const e=document.createElement("div"); e.className="wd"; e.textContent=w; cal.appendChild(e); });
+    const first = new Date(y,m,1), start = monday(first);
+    const last = new Date(y,m+1,0);
+    const selMon = key(monday(fromKey(selDay)));
+    const todayK = key(new Date());
+    // month max for bars
+    let max = 0; for(let d=1; d<=last.getDate(); d++){ max = Math.max(max, dayCalc(key(new Date(y,m,d))).ums); }
+    let cur = new Date(start);
+    while(cur<=last || (cur.getDay()!==1)){
+      if((cur.getDay()+6)%7===0){
+        const kb = document.createElement("button"); kb.className="kw"; const mk = key(cur);
+        kb.textContent = isoWeek(cur); if(mk===selMon) kb.classList.add("sel");
+        kb.setAttribute("aria-label","Kalenderwoche "+isoWeek(cur)+" auswählen");
+        kb.onclick = ()=>{ selDay = mk; renderAll(true); };
+        cal.appendChild(kb);
+      }
+      const k = key(cur), c = dayCalc(k);
+      const b = document.createElement("button"); b.className="day";
+      if(cur.getMonth()!==m) b.classList.add("out");
+      if(key(monday(cur))===selMon) b.classList.add("inweek");
+      if(k===selDay) b.classList.add("sel");
+      if(k===todayK) b.classList.add("today");
+      b.innerHTML = '<span class="top"><span class="d">'+cur.getDate()+'</span>'+dotsFor(k)+'</span><span class="amt">'+(c.ums?new Intl.NumberFormat("de-AT",{maximumFractionDigits:0}).format(c.ums)+'<span class="cur"> €</span>':"")+'</span>'+(c.ums&&max?'<span class="bar" style="width:'+Math.max(8,c.ums/max*100)+'%"></span>':"");
+      b.setAttribute("aria-label", cur.getDate()+". "+MONTHS[cur.getMonth()]+(c.ums?", Umsatz "+eur(c.ums):""));
+      b.onclick = ()=>{ selDay = k; if(fromKey(k).getMonth()!==m){ viewMonth = new Date(fromKey(k).getFullYear(), fromKey(k).getMonth(),1); } renderAll(true); };
+      cal.appendChild(b);
+      cur = addDays(cur,1);
+      if(cur>last && (cur.getDay()+6)%7===0) break;
+    }
+    // month summary
+    let ums=0, exkl=0, worked=0;
+    for(let d=1; d<=last.getDate(); d++){ const c = dayCalc(key(new Date(y,m,d))); ums+=c.ums; exkl+=c.exkl; if(c.ums>0) worked++; }
+    $("#monthSum").innerHTML = '<span>Umsatz im Monat <b>'+eur(ums)+'</b></span><span>Arbeitstage <b>'+worked+'</b></span><span>Ø pro Tag <b>'+eur(worked?ums/worked:0)+'</b></span>';
+  }
+
+  function renderEditor(){
+    const dt = fromKey(selDay);
+    $("#edTitle").textContent = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"][(dt.getDay()+6)%7]+", "+dt.getDate()+". "+MONTHS[dt.getMonth()]+" "+dt.getFullYear();
+    const d = state.days[selDay]||{};
+    document.querySelectorAll("#editor input[data-k]").forEach(inp=>{
+      if(document.activeElement===inp) return;
+      const v = d[inp.dataset.k]; inp.value = (v===undefined||v===null)?"":String(v);
+    });
+    edCalc();
+  }
+  function edCalc(){
+    const c = dayCalc(selDay), d = state.days[selDay]||{};
+    $("#edUms").textContent = eur(c.ums);
+    [["uberStand","#edUV",c.uber,c.uPrev,"uber"],["boltStand","#edBV",c.bolt,c.bPrev,"bolt"]].forEach(([f,sel,v,prev,legacy])=>{
+      const inp = document.querySelector('#editor input[data-k="'+f+'"]');
+      inp.placeholder = filled(d[legacy]) ? fmtN.format(prev+v) : fmtN.format(prev);
+      const e = $(sel);
+      if(!filled(d[f]) && !filled(d[legacy])){ e.textContent = prev ? "Gestern: "+eur(prev) : ""; e.classList.remove("bad"); return; }
+      e.textContent = v<0 ? "Niedriger als gestern!" : "Heute: "+eur(v);
+      e.classList.toggle("bad", v<0);
+    });
+  }
+
+  function cell(v){ return v? '<td>'+fmtN.format(v)+'</td>' : '<td class="zero">–</td>'; }
+
+  function renderWeek(){
+    const mon = monday(fromKey(selDay)), sun = addDays(mon,6);
+    const W = weekCalc(mon);
+    const range = mon.getDate()+". "+(mon.getMonth()!==sun.getMonth()?MSHORT[mon.getMonth()]+" ":"")+"– "+sun.getDate()+". "+MSHORT[sun.getMonth()];
+    $("#wkLabel").innerHTML = '<span><strong>KW '+isoWeek(mon)+'</strong>, '+range+'</span>';
+    const g = $("#mGewinn"); g.textContent = eur(W.gewinn); g.classList.toggle("neg", W.gewinn<0);
+    $("#mUms").textContent = eur(W.T.ums);
+    $("#mExp").textContent = eur(W.T.exp);
+    $("#mBar").textContent = eur(W.barSchon);
+    $("#mTip").textContent = eur(W.T.tip);
+    $("#mAus").textContent = eur(W.auszahlung);
+    $("#mAusL").textContent = "Bar bei Abholung";
+    $("#mAus").classList.toggle("neg", W.auszahlung<0);
+    $("#mRef").textContent = eur(W.w.uRef+W.w.bRef);
+    document.querySelectorAll("#meter [data-mode]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.mode===W.mode)));
+
+    const tb = $("#weekTbl tbody"); tb.innerHTML = "";
+    W.days.forEach((c,i)=>{
+      const tr = document.createElement("tr"); tr.className="clickable"+(c.k===selDay?" seld":"");
+      const lbl = WD[i]+" "+c.dt.getDate()+"."+(c.dt.getMonth()+1)+".";
+      const split = (c.uber&&c.bolt)? '<span class="sub">U '+fmtN.format(c.uber)+' / B '+fmtN.format(c.bolt)+'</span>' : (c.bolt&&!c.uber? '<span class="sub">Bolt</span>':"");
+      tr.innerHTML = '<td>'+lbl+(state.days[c.k]&&state.days[c.k].note?'<span class="sub">'+esc(state.days[c.k].note)+'</span>':"")+'</td>'
+        + '<td class="'+(c.verd?"":"zero")+'">'+(c.stand?fmtN.format(c.stand):"–")+'</td>'
+        + (c.verd?'<td>'+fmtN.format(c.verd)+split+'</td>':'<td class="zero">–</td>')
+        + cell(c.tip)+cell(c.pos)+cell(c.ums)+cell(c.exp)+cell(c.exkl);
+      tr.onclick = ()=>{ selDay = c.k; renderAll(true); };
+      tb.appendChild(tr);
+    });
+    $("#weekTbl tfoot").innerHTML = '<tr><td>Gesamt</td><td><span class="sub">Ø '+fmtN.format(W.avg)+'</span></td><td>'+fmtN.format(W.T.verd)+'</td><td>'+fmtN.format(W.T.tip)+'</td><td>'+fmtN.format(W.T.pos)+'</td><td>'+fmtN.format(W.T.ums)+'</td><td>'+fmtN.format(W.T.exp)+'</td><td>'+fmtN.format(W.T.exkl)+'</td></tr>';
+
+    // Abrechnung
+    const wk = key(mon), wv = state.weeks[wk]||{};
+    const inp = (f)=>{ const v = wv[f]; return '<input inputmode="decimal" data-w="'+f+'" value="'+((v===undefined||v==="")?"":esc(String(v)))+'" placeholder="0" aria-label="'+f+'">'; };
+    const ab = $("#abrTbl tbody");
+    const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.w;
+    if(!focused || !ab.querySelector('[data-w]')){
+      ab.innerHTML =
+        '<tr><td>Einnahmen</td><td>'+fmtN.format(W.T.uber)+'</td><td>'+fmtN.format(W.T.bolt)+'</td><td>'+fmtN.format(W.T.pos)+'</td></tr>'+
+        '<tr><td>Rückerstattung</td><td>'+inp("uRef")+'</td><td>'+inp("bRef")+'</td><td class="zero">–</td></tr>'+
+        '<tr><td>Barzahlungen</td><td>'+inp("uCash")+'</td><td>'+inp("bCash")+'</td><td class="zero">–</td></tr>'+
+        '<tr><td>Summe</td><td data-o="uSum">'+fmtN.format(W.uSum)+'</td><td data-o="bSum">'+fmtN.format(W.bSum)+'</td><td>'+fmtN.format(W.T.pos)+'</td></tr>'+
+        '<tr><td>Auszahlung netto</td><td data-o="uNet">'+fmtN.format(W.uNet)+'</td><td data-o="bNet">'+fmtN.format(W.bNet)+'</td><td>'+fmtN.format(W.T.pos)+'</td></tr>';
+      ab.querySelectorAll("input[data-w]").forEach(el=>{
+        el.addEventListener("input",()=>{
+          const cur = {...(state.weeks[wk]||{})}; cur[el.dataset.w] = el.value; state.weeks[wk] = cur;
+          save("w-"+wk, cur); renderAll(false);
+        });
+      });
+    } else {
+      ab.querySelector('[data-o="uSum"]').textContent = fmtN.format(W.uSum);
+      ab.querySelector('[data-o="bSum"]').textContent = fmtN.format(W.bSum);
+      ab.querySelector('[data-o="uNet"]').textContent = fmtN.format(W.uNet);
+      ab.querySelector('[data-o="bNet"]').textContent = fmtN.format(W.bNet);
+    }
+
+    const s = S();
+    const ref = W.w.uRef+W.w.bRef;
+    const own = W.mode==="own";
+    const L = [
+      ["Bar bei Abholung", 0, "head"],
+      ["Uber (Verdienst + Rückerstattung − Barzahlungen)", W.uNet, ""],
+      ["+ Bolt (Verdienst + Rückerstattung − Barzahlungen)", W.bNet, ""],
+      ["+ myPOS", W.T.pos, ""],
+      ...(own ? [] : [["− Abzug "+fmtPct(s.feePct)+(s.feeFree?" (über "+eurShort(s.feeFree)+")":""), -W.abzug, "minus"]]),
+      own ? ["− Miete (eigenes Auto)", -W.carCost, "minus"] : ["− Miete Auto", -W.rent, "minus"],
+      ["Bar bei Abholung", W.auszahlung, "strong"],
+      ["Gewinn", 0, "head"],
+      ["Bar bei Abholung", W.auszahlung, ""],
+      ["+ Bar von App-Kunden", W.barSchon, ""],
+      ["+ Einsteiger & Trinkgeld", W.T.tip, ""],
+      ["− Ausgaben", -W.T.exp, "minus"],
+      ...(own ? [
+        ["− SVS anteilig ("+eurShort(num(s.svs))+" pro Monat)", -W.svsW, "minus"],
+        ["− Autoversicherung anteilig ("+eurShort(num(s.vers))+" pro Monat)", -W.versW, "minus"]
+      ] : []),
+      ["Gewinn", W.gewinn, "strong"]
+    ];
+    $("#lines").innerHTML = L.map(([a,b,c])=>'<li class="'+(c==="minus"&&Math.abs(b)<0.005?"":c)+'"><span>'+a+'</span><span>'+eur(b)+'</span></li>').join("");
+  }
+  const fmtPct = p => new Intl.NumberFormat("de-AT",{maximumFractionDigits:2}).format(p)+" %";
+  const esc = s => s.replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+
+  function renderAll(withEditor){ renderCal(); renderWeek(); if(withEditor) renderEditor(); else edCalc(); }
+
+  // ---------- editor events ----------
+  document.querySelectorAll("#editor input[data-k]").forEach(inp=>{
+    inp.addEventListener("input",()=>{
+      const cur = {...(state.days[selDay]||{})}; cur[inp.dataset.k] = inp.value;
+      if(inp.dataset.k==="uberStand") delete cur.uber;
+      if(inp.dataset.k==="boltStand") delete cur.bolt;
+      state.days[selDay] = cur; save("d-"+selDay, cur); renderAll(false);
+    });
+  });
+  $("#clearWeek").onclick = ()=>{
+    const wk = key(monday(fromKey(selDay)));
+    const old = state.weeks[wk]||{};
+    const cur = old.car ? {car:old.car} : {};
+    state.weeks[wk] = cur; save("w-"+wk, cur);
+    $("#abrTbl tbody").innerHTML = "";
+    renderAll(true);
+  };
+  $("#clearDay").onclick = ()=>{ state.days[selDay] = {}; save("d-"+selDay, {}); renderAll(true); };
+
+  // ---------- nav ----------
+  $("#prevM").onclick = ()=>{ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()-1, 1); renderCal(); };
+  $("#nextM").onclick = ()=>{ viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 1); renderCal(); };
+  $("#todayBtn").onclick = ()=>{ selDay = key(new Date()); viewMonth = new Date(); viewMonth.setDate(1); renderAll(true); };
+  function shiftWeek(n){ const d = addDays(fromKey(selDay), 7*n); selDay = key(d); viewMonth = new Date(d.getFullYear(), d.getMonth(), 1); renderAll(true); }
+  $("#prevW").onclick = ()=>shiftWeek(-1);
+  $("#nextW").onclick = ()=>shiftWeek(1);
+  document.querySelectorAll("#meter [data-mode]").forEach(b=>b.onclick = ()=>{
+    const wk = key(monday(fromKey(selDay)));
+    const cur = {...(state.weeks[wk]||{}), car:b.dataset.mode}; state.weeks[wk] = cur; save("w-"+wk, cur);
+    state.settings = {...S(), mode:b.dataset.mode}; save("settings", state.settings);
+    renderAll(false);
+  });
+
+  // ---------- settings ----------
+  const dlg = $("#settings");
+  $("#openSettings").onclick = ()=>{ const s=S(); dlg.querySelectorAll("input[data-s]").forEach(i=>i.value=String(s[i.dataset.s]).replace(".",",")); dlg.showModal(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
+  $("#closeSettings").onclick = ()=> dlg.close();
+  dlg.querySelectorAll("input[data-s]").forEach(i=>i.addEventListener("input",()=>{
+    state.settings = {...S(), [i.dataset.s]: num(i.value)}; save("settings", state.settings); renderAll(false);
+  }));
+
+  // ---------- storage ----------
+  const timers = {}; const queue = {}; let writing = Promise.resolve();
+  function setStatus(t, warn){ const e = $("#status"); e.textContent = t; e.classList.toggle("warn", !!warn); }
+  const LS_OK = (()=>{ try{ localStorage.setItem("taxikasse-test","1"); localStorage.removeItem("taxikasse-test"); return true; }catch(e){ return false; } })();
+  const NATIVE = (typeof window.TaxiNative === "object" && window.TaxiNative) ? window.TaxiNative : null;
+  window.__taxiStatus = (t, warn)=>setStatus(t, warn);
+  let saveFail = false;
+  function localStatus(){ if(NATIVE && saveFail){ setStatus("Speichern fehlgeschlagen! Mach eine Sicherungskopie.", true); return; } if(NATIVE || LS_OK) setStatus("Auf diesem Gerät gespeichert"); else setStatus("Dieser Browser speichert nicht. Nutze „Daten sichern“.", true); }
+  function save(id, data){
+    queue[id] = data; pendingIds.add(id);
+    writeLocal(); scheduleFile();
+    clearTimeout(timers[id]);
+    if(!col){ delete queue[id]; pendingIds.delete(id); localStatus(); return; }
+    setStatus("Speichert …");
+    timers[id] = setTimeout(()=>flush(id), 600);
+  }
+  function flushAll(){ writeLocal(); if(fileTimer){ clearTimeout(fileTimer); fileTimer=null; writeFile(); } Object.keys(queue).forEach(id=>{ clearTimeout(timers[id]); flush(id); }); }
+  window.addEventListener("pagehide", flushAll);
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") flushAll(); });
+  function flush(id){
+    const data = queue[id]; delete queue[id];
+    writing = writing.then(async ()=>{
+      try{
+        if(col){ await col.doc(id).set({...data}); setStatus("Gespeichert"); } else localStatus();
+      }catch(e){ localStatus(); }
+      finally{ if(!(id in queue)) pendingIds.delete(id); }
+    });
+  }
+  function writeLocal(){
+    const json = JSON.stringify(state);
+    if(NATIVE){ let ok = false; try{ ok = NATIVE.save(json) !== false; }catch(e){} saveFail = !ok; if(!ok) setStatus("Speichern fehlgeschlagen! Mach eine Sicherungskopie.", true); }
+    try{ localStorage.setItem(LS, json); localStorage.setItem(LS+"-at", String(Date.now())); }catch(e){}
+  }
+  function useSaved(r){ const p = JSON.parse(r); if(!p || typeof p!=="object") return false; state = {days:p.days||{}, weeks:p.weeks||{}, settings:{...DEF, ...(p.settings||{})}}; return true; }
+  function readLocal(){
+    if(NATIVE){ try{ const r = NATIVE.load(); if(r && useSaved(r)) return; }catch(e){} }
+    try{ const r = localStorage.getItem(LS); if(r) useSaved(r); }catch(e){}
+  }
+
+  function applyDoc(id, data){
+    if(pendingIds.has(id)) return;
+    if(id==="settings") state.settings = {...DEF, ...data};
+    else if(id.startsWith("d-")) state.days[id.slice(2)] = data;
+    else if(id.startsWith("w-")) state.weeks[id.slice(2)] = data;
+  }
+
+  async function connect(){
+    if(!window.claude || typeof window.claude.use!=="function"){ localStatus(); return; }
+    try{
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      const uid = user ? await user.id() : null;
+      if(!db || !uid){ localStatus(); return; }
+      const c = db.collection("data/users/"+uid);
+      let first = true;
+      c.onSnapshot(snap=>{
+        if(first){
+          first = false;
+          // move any local-only data to the cloud once if cloud is empty
+          if(snap.empty){
+            const ids = [];
+            if(Object.keys(state.days).length||Object.keys(state.weeks).length){
+              Object.entries(state.days).forEach(([k,v])=>ids.push(["d-"+k,v]));
+              Object.entries(state.weeks).forEach(([k,v])=>ids.push(["w-"+k,v]));
+              ids.push(["settings", state.settings]);
+            }
+            col = c;
+            ids.forEach(([id,v])=>save(id,v));
+            setStatus("Synchronisiert");
+            renderAll(true);
+            return;
+          }
+          state = {days:{}, weeks:{}, settings:{...DEF}};
+        }
+        col = c;
+        snap.docs.forEach(d=>{ if(d.exists) applyDoc(d.id, d.data()); });
+        snap.docChanges().forEach(ch=>{ if(ch.type==="removed" && !pendingIds.has(ch.doc.id)){ const id=ch.doc.id; if(id.startsWith("d-")) delete state.days[id.slice(2)]; if(id.startsWith("w-")) delete state.weeks[id.slice(2)]; } });
+        writeLocal();
+        if(!pendingIds.size) setStatus("Synchronisiert");
+        renderAll(true);
+      }, ()=>{ localStatus(); });
+    }catch(e){ localStatus(); }
+  }
+
+  // ---------- Speicherdatei (Chrome/Edge am PC) ----------
+  var fh = null, fileReady = false, fileTimer = null, fileWriting = Promise.resolve();
+  const FS_OK = !window.TaxiNative && ("showSaveFilePicker" in window) && ("showOpenFilePicker" in window) && window.self===window.top;
+  const FTYPES = [{description:"Taxi-Kasse Daten", accept:{"application/json":[".json"]}}];
+  function idb(mode, fn){ return new Promise((res,rej)=>{ const r = indexedDB.open("taxikasse",1); r.onupgradeneeded = ()=>r.result.createObjectStore("kv"); r.onerror = ()=>rej(r.error);
+    r.onsuccess = ()=>{ try{ const tx = r.result.transaction("kv",mode); const q = fn(tx.objectStore("kv")); tx.oncomplete = ()=>res(q && q.result); tx.onerror = ()=>rej(tx.error); }catch(e){ rej(e); } }; }); }
+  const idbGet = k=>idb("readonly", st=>st.get(k));
+  const idbSet = (k,v)=>idb("readwrite", st=>st.put(v,k));
+  const idbDel = k=>idb("readwrite", st=>st.delete(k));
+  function snapshot(){ return JSON.stringify({app:"taxi-kasse", version:1, saved:new Date().toISOString(), days:state.days, weeks:state.weeks, settings:state.settings}, null, 2); }
+  function validBackup(p){ return p && typeof p==="object" && (p.days || p.weeks); }
+  function scheduleFile(){ if(!fh || !fileReady) return; clearTimeout(fileTimer); fileTimer = setTimeout(()=>{ fileTimer=null; writeFile(); }, 300); }
+  function writeFile(){
+    if(!fh || !fileReady) return;
+    fileWriting = fileWriting.then(async ()=>{
+      try{ const w = await fh.createWritable(); await w.write(snapshot()); await w.close(); setStatus("Gespeichert in „"+fh.name+"“"); }
+      catch(e){ fileReady = false; paintFileBtn(); setStatus("Speicherdatei nicht erreichbar. Tipp oben auf die Datei.", true); }
+    });
+  }
+  function paintFileBtn(){
+    const b = $("#fileBtn"); if(!FS_OK){ b.hidden = true; return; } b.hidden = false;
+    b.classList.toggle("warnbtn", !!fh && !fileReady);
+    b.textContent = !fh ? "Speicherdatei wählen" : (fileReady ? "📄 "+fh.name : "Speicherdatei öffnen");
+    $("#fileInfo").textContent = fh ? (fileReady ? "Verbunden mit „"+fh.name+"“." : "Zuletzt verwendet: „"+fh.name+"“.") : "";
+    $("#fileDisconnect").hidden = !fh;
+  }
+  async function useHandle(h, fresh){
+    if(!fresh){
+      const txt = (await (await h.getFile()).text()).trim();
+      if(txt){
+        const p = JSON.parse(txt);
+        if(!validBackup(p)) throw new Error("bad");
+        const fileAt = Date.parse(p.saved||"")||0;
+        let localAt = 0; try{ localAt = +localStorage.getItem(LS+"-at")||0; }catch(e){}
+        const localHas = Object.keys(state.days).length || Object.keys(state.weeks).length;
+        if(!(localHas && fh===h && localAt > fileAt+1000)){
+          state = {days:p.days||{}, weeks:p.weeks||{}, settings:{...DEF, ...(p.settings||{})}};
+          writeLocal();
+        }
+      }
+    }
+    fh = h; fileReady = true;
+    try{ await idbSet("file", h); }catch(e){}
+    paintFileBtn(); renderAll(true); writeFile();
+  }
+  async function pick(fn){
+    try{ await fn(); $("#fileDlg").close(); }
+    catch(e){ if(e && e.name==="AbortError") return; setStatus("Diese Datei ist keine Speicherdatei der Taxi-Kasse.", true); }
+  }
+  $("#fileBtn").onclick = async ()=>{
+    if(fh && !fileReady){
+      try{ if(await fh.requestPermission({mode:"readwrite"})==="granted"){ await useHandle(fh,false); return; } }catch(e){}
+    }
+    paintFileBtn(); $("#fileDlg").showModal();
+  };
+  $("#fileNew").onclick = ()=>pick(async ()=>{ const h = await window.showSaveFilePicker({suggestedName:"taxi-kasse-daten.json", types:FTYPES}); await useHandle(h,true); });
+  $("#fileOpen").onclick = ()=>pick(async ()=>{ const [h] = await window.showOpenFilePicker({types:FTYPES}); await useHandle(h,false); });
+  $("#fileDisconnect").onclick = async ()=>{ fh = null; fileReady = false; try{ await idbDel("file"); }catch(e){} paintFileBtn(); localStatus(); };
+  $("#fileClose").onclick = ()=>$("#fileDlg").close();
+  async function initFile(){
+    if(!FS_OK) return;
+    try{
+      const h = await idbGet("file");
+      if(h){ fh = h; if(await h.queryPermission({mode:"readwrite"})==="granted") await useHandle(h,false); }
+    }catch(e){}
+    paintFileBtn();
+  }
+
+  // ---------- theme ----------
+  const TK = "taxikasse-theme";
+  const isDark = ()=>{ const t = document.documentElement.getAttribute("data-theme"); return t ? t==="dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+  function paintThemeBtn(){ const d = isDark(); const b = $("#themeBtn"); b.innerHTML = d ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8 8 0 0 1 9.4 4a8 8 0 1 0 10.6 10.6z"/></svg>'; b.setAttribute("aria-label", d ? "Auf hell umschalten" : "Auf dunkel umschalten"); if(NATIVE){ try{ NATIVE.setDark(d); }catch(e){} } }
+  $("#themeBtn").onclick = ()=>{ const t = isDark() ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); try{ localStorage.setItem(TK, t); }catch(e){} paintThemeBtn(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintThemeBtn);
+  paintThemeBtn();
+
+  // ---------- backup ----------
+  let downloadsP = null;
+  $("#exportBtn").onclick = async ()=>{
+    const json = JSON.stringify({app:"taxi-kasse", version:1, exported:new Date().toISOString(), days:state.days, weeks:state.weeks, settings:state.settings}, null, 2);
+    const filename = "taxi-kasse-sicherung-"+key(new Date())+".json";
+    if(NATIVE){ try{ NATIVE.exportBackup(json, filename); }catch(e){ setStatus("Sicherung konnte nicht gespeichert werden", true); } return; }
+    if(window.claude && typeof window.claude.use==="function"){
+      if(!downloadsP) downloadsP = window.claude.use("downloads").catch(()=>null);
+      const dl = await downloadsP;
+      if(dl){ try{ await dl.save({filename, data:json}); setStatus("Sicherung gespeichert"); }catch(e){ setStatus("Sicherung nicht gespeichert"); } return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+    setStatus("Sicherung gespeichert");
+  };
+  $("#importBtn").onclick = ()=> $("#importFile").click();
+  $("#importFile").onchange = async e=>{
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
+    try{
+      const p = JSON.parse(await f.text());
+      if(!p || typeof p!=="object" || (!p.days && !p.weeks)) throw new Error("bad");
+      let n = 0;
+      Object.entries(p.days||{}).forEach(([k,v])=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v==="object"){ state.days[k] = v; save("d-"+k, v); n++; } });
+      Object.entries(p.weeks||{}).forEach(([k,v])=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v==="object"){ state.weeks[k] = v; save("w-"+k, v); } });
+      if(p.settings && typeof p.settings==="object"){ state.settings = {...DEF, ...p.settings}; save("settings", state.settings); }
+      renderAll(true);
+      setStatus("Sicherung geladen ("+n+" Tage)");
+    }catch(err){ setStatus("Diese Datei ist keine Sicherung der Taxi-Kasse.", true); }
+  };
+
+  // ---------- App: Zurück-Taste und Updates ----------
+  window.taxiBack = ()=>{ const d = document.querySelector("dialog[open]"); if(d){ d.close(); return true; } return false; };
+  function fmtMB(b){ return b>0 ? " ("+new Intl.NumberFormat("de-AT",{minimumFractionDigits:1,maximumFractionDigits:1}).format(b/1e6)+" MB)" : ""; }
+  let updWasBusy = false;
+  window.taxiUpdate = u=>{
+    if(!u || typeof u!=="object") return;
+    const bar = $("#updBar"), txt = $("#updText"), btn = $("#updBtn"), ver = $("#appVer"), chk = $("#appUpd");
+    const cur = "Version "+(u.current||"");
+    let show = false, label = "", info = cur;
+    chk.disabled = false; chk.textContent = "Nach Updates suchen"; btn.disabled = false;
+    switch(u.s){
+      case "checking": info = "Suche nach Updates …"; chk.disabled = true; break;
+      case "uptodate": info = cur+", das ist die neueste."; break;
+      case "available": show = true; txt.textContent = "Update auf Version "+(u.version||"")+" verfügbar"+fmtMB(u.size); label = "Laden"; info = "Neu: Version "+(u.version||""); chk.textContent = "Laden"; break;
+      case "downloading": show = true; txt.textContent = "Neue Version wird geladen … "+(u.percent||0)+" %"; label = "Bitte warten"; btn.disabled = true; info = "Lädt … "+(u.percent||0)+" %"; chk.disabled = true; break;
+      case "ready": show = true; txt.textContent = "Version "+(u.version||"")+" ist bereit"; label = "Installieren"; info = "Bereit zum Installieren"; chk.textContent = "Installieren"; break;
+      case "failed": info = u.msg || "Update fehlgeschlagen."; if(updWasBusy) setStatus(info, true); break;
+    }
+    updWasBusy = (u.s==="checking" || u.s==="downloading");
+    bar.hidden = !show; btn.textContent = label; ver.textContent = info;
+  };
+  if(NATIVE){
+    $("#appHead").hidden = false; $("#appInfo").hidden = false;
+    $("#updBtn").onclick = ()=>{ try{ NATIVE.updateAction(); }catch(e){} };
+    $("#appUpd").onclick = ()=>{ try{ NATIVE.updateAction(); }catch(e){} };
+    try{ window.taxiUpdate(JSON.parse(NATIVE.updateState())); }catch(e){}
+  }
+
+  readLocal();
+  renderAll(true);
+  localStatus();
+  paintFileBtn();
+  initFile();
+  connect();
+})();
+</script>
+</body>
+</html>

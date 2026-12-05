@@ -1,0 +1,47 @@
+TAXI-KASSE – SO WIRD DARAUS EINE APK
+====================================
+
+ÜBER GITHUB (ca. 10 Minuten, wie bei deinen anderen Apps)
+---------------------------------------------------------
+1. Auf github.com oben rechts "+" > "New repository".
+   Name: Taxi-Kasse   "Public" wählen (sonst findet der Update-Knopf
+   in der App keine neuen Versionen). "Create repository" klicken.
+2. Auf "uploading an existing file" klicken.
+3. Den INHALT des Ordners "Taxi-Kasse" (alle Dateien und Ordner, auch ".github")
+   in das Feld ziehen. Unten "Commit changes" klicken.
+4. Oben auf "Actions" klicken. Dort läuft "APK bauen" (ca. 3–5 Minuten).
+   Falls nichts läuft: links "APK bauen" anklicken > "Run workflow".
+5. Bei grünem Haken: rechts auf der Startseite des Repositorys unter "Releases"
+   die neueste Version öffnen und "Taxi-Kasse.apk" herunterladen.
+   (Oder im Lauf ganz unten bei "Artifacts" "Taxi-Kasse-APK" laden und entpacken.)
+6. APK aufs Handy, antippen, "Unbekannte Apps installieren" erlauben, installieren.
+
+DEINE ZAHLEN ÜBERNEHMEN
+-----------------------
+1. In der bisherigen Taxi-Kasse (Browser oder claude.ai):
+   Einstellungen > "Sicherungskopie erstellen".
+2. Die Datei aufs Handy bringen (z. B. per Mail oder Messenger an dich selbst,
+   dann in "Downloads" speichern).
+3. In der App: Einstellungen (Symbol oben rechts) > "Sicherungskopie einspielen"
+   > Datei auswählen. Fertig.
+
+SPEICHERN
+---------
+- Jede Eingabe wird sofort auf dem Handy gespeichert, auch ohne Internet.
+- Mach trotzdem ab und zu eine Sicherungskopie (z. B. nach jeder Abholung).
+  Wenn du die App deinstallierst, sind die Daten auf dem Handy weg.
+
+UPDATES
+-------
+- Wenn du eine geänderte Version hochlädst, baut GitHub automatisch eine neue APK.
+- Die App prüft von selbst (höchstens alle 6 Stunden), ob es eine neue Version gibt,
+  und zeigt oben einen Hinweis mit "Laden" und dann "Installieren".
+  Manuell: Einstellungen > "Nach Updates suchen".
+- Beim ersten Update fragt Android, ob Taxi-Kasse Apps installieren darf: erlauben.
+- Deine Zahlen bleiben bei Updates erhalten.
+
+WICHTIG
+-------
+Die Datei app/taxikasse.keystore NICHT löschen oder austauschen. Sie ist der
+Schlüssel deiner App. Nur damit lassen sich Updates über die alte Version
+installieren, ohne dass deine Zahlen verloren gehen.

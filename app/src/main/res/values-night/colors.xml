@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hintergrund wie in der App (dunkel) -->
+    <color name="bg">#14191C</color>
+    <color name="accent">#F2B632</color>
+</resources>

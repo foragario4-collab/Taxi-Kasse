@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hintergrund wie in der App (hell) -->
+    <color name="bg">#EEF0EC</color>
+    <color name="accent">#E8A317</color>
+    <!-- App-Symbol -->
+    <color name="ic_bg">#1E262B</color>
+</resources>
