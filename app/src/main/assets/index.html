@@ -953,7 +953,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     inp.value = ""; $("#qNote").value = ""; qFit(); qEdit = -1;
     qPersist(); renderQuick();
     setStatus("Notiert: "+QT[qType].name+" "+eur(a));
-    inp.focus();
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   $("#plusBtn").onclick = ()=>{ qEdit = -1; $("#quick").showModal(); qFit(); renderQuick(); setTimeout(()=>$("#qAmt").focus(), 60); };
   document.querySelectorAll("#quick [data-qt]").forEach(x=>x.onclick = ()=>{ qType = x.dataset.qt; renderQuick(); $("#qAmt").focus(); });
