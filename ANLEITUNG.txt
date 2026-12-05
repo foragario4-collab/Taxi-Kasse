@@ -45,3 +45,19 @@ WICHTIG
 Die Datei app/taxikasse.keystore NICHT löschen oder austauschen. Sie ist der
 Schlüssel deiner App. Nur damit lassen sich Updates über die alte Version
 installieren, ohne dass deine Zahlen verloren gehen.
+
+IPHONE (Web-App vom Home-Bildschirm)
+------------------------------------
+Einmalig einschalten: Im Repository auf "Settings" > links "Pages" >
+bei "Source" "GitHub Actions" wählen. Danach veröffentlicht GitHub die
+iPhone-Version bei jeder Änderung automatisch unter:
+https://foragario4-collab.github.io/Taxi-Kasse/
+
+Am iPhone:
+1. Den Link in SAFARI öffnen (nicht Chrome).
+2. Teilen-Knopf > "Zum Home-Bildschirm" > "Hinzufügen".
+3. Ab jetzt immer über das Taxi-Kasse-Symbol öffnen. Die App läuft dann
+   auch ohne Internet und speichert alles auf dem iPhone.
+Wichtig: Was du in Safari selbst einträgst, sieht die App auf dem
+Home-Bildschirm nicht (Apple trennt die beiden). Also nur über das Symbol nutzen.
+Updates kommen automatisch, sobald du die App mit Internet öffnest.
