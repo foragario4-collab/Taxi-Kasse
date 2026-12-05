@@ -237,6 +237,15 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .erow .btn{padding:9px 14px;border-radius:9px}
 .qhint{font-size:.78rem;color:var(--muted);text-align:center;margin:8px 0 0}
 .qhint[hidden]{display:none}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+.seg.two[hidden],.amtbox[hidden],.qnote[hidden],.counter[hidden],.cinfo[hidden]{display:none}
+.counter{display:flex;align-items:center;justify-content:center;gap:26px;margin:16px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
+.counter button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.counter button:disabled{opacity:.4;cursor:default}
+.counter button svg{width:24px;height:24px}
+.counter .cn{min-width:2.2ch;text-align:center;font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:3.1rem;line-height:1.1;color:var(--ink)}
+.cinfo{text-align:center;margin:10px 0 2px;font-size:.88rem;color:var(--muted);line-height:1.45}
+.cinfo b{color:var(--ink);font-weight:600}
 .qempty{text-align:center;color:var(--muted);font-size:.88rem;margin:16px 0 4px}
 .qsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
 .qsum div{background:var(--bg);border-radius:9px;padding:8px 10px}
@@ -369,6 +378,16 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     <button data-qt="tip" aria-pressed="false"><span class="tdot t-tip"></span>Einsteiger</button>
     <button data-qt="exp" aria-pressed="false"><span class="tdot t-exp"></span>Ausgabe</button>
   </div>
+  <div class="seg two" id="qSub" role="group" aria-label="Art der Ausgabe" hidden>
+    <button data-qs="misc" aria-pressed="true">Tanken &amp; Sonstiges</button>
+    <button data-qs="barrier" aria-pressed="false">Rückerstattung</button>
+  </div>
+  <div class="counter" id="qCounter" hidden>
+    <button id="qMinus" aria-label="Eins weniger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <span class="cn" id="qCount" aria-live="polite">0</span>
+    <button id="qPlus" aria-label="Eins mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <p class="cinfo" id="qCinfo" hidden></p>
   <div class="amtbox" onclick="document.getElementById('qAmt').focus()"><input id="qAmt" inputmode="decimal" placeholder="0,00" aria-label="Betrag in Euro" autocomplete="off"><span class="c">€</span></div>
   <input class="qnote" id="qNote" placeholder="Notiz (optional), z. B. Tanken" autocomplete="off">
   <button class="btn wide" id="qAdd">Notieren</button>
@@ -406,6 +425,12 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     <label class="f">Autoversicherung pro Monat (€)<input inputmode="decimal" data-s="vers"></label>
   </div>
   <p>Monatliche Kosten werden auf die Woche umgerechnet (× 12 ÷ 52). Mit eigenem Auto fällt der Abzug weg.</p>
+  <h3>Schranke (Rückerstattung)</h3>
+  <div class="edrow">
+    <label class="f">Schranke kostet (€)<input inputmode="decimal" data-s="barrier"></label>
+    <label class="f">Rückerstattung je Fahrt (€)<input inputmode="decimal" data-s="barrierRef"></label>
+  </div>
+  <p>Wird beim Schnell-Notieren unter „Ausgabe → Rückerstattung“ verwendet.</p>
   <h3>Sicherungskopie</h3>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <button class="iconbtn" id="exportBtn">Sicherungskopie erstellen</button>
@@ -438,7 +463,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
 <script>
 (function(){
   "use strict";
-  const DEF = {rent:500, ownCar:230, feePct:10, feeFree:1200, svs:0, vers:0, mode:"rent"};
+  const DEF = {rent:500, ownCar:230, feePct:10, feeFree:1200, svs:0, vers:0, mode:"rent", barrier:2.9, barrierRef:2.64};
   const LS = "taxikasse-v1";
   let state = {days:{}, weeks:{}, settings:{...DEF}};
   let col = null; // db collection
@@ -709,7 +734,7 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
 
   // ---------- settings ----------
   const dlg = $("#settings");
-  $("#openSettings").onclick = ()=>{ const s=S(); dlg.querySelectorAll("input[data-s]").forEach(i=>i.value=String(s[i.dataset.s]).replace(".",",")); dlg.showModal(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
+  $("#openSettings").onclick = ()=>{ const s=S(); dlg.querySelectorAll("input[data-s]").forEach(i=>i.value=(/^barrier/.test(i.dataset.s) ? Number(num(s[i.dataset.s])).toFixed(2) : String(s[i.dataset.s])).replace(".",",")); dlg.showModal(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
   $("#closeSettings").onclick = ()=> dlg.close();
   dlg.querySelectorAll("input[data-s]").forEach(i=>i.addEventListener("input",()=>{
     state.settings = {...S(), [i.dataset.s]: num(i.value)}; save("settings", state.settings); renderAll(false);
@@ -911,6 +936,8 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   const qList = ()=> Array.isArray(state.quick) ? state.quick : (state.quick = []);
   let qType = "pos";
   let qEdit = -1;
+  let qSub = "misc", qCount = 0;
+  const isBarrier = ()=> qType === "exp" && qSub === "barrier";
   const hhmm = iso => { const d = new Date(iso); return isNaN(d) ? "" : pad(d.getHours())+":"+pad(d.getMinutes()); };
   const dayLong = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear(); };
   const dayShort = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MSHORT[d.getMonth()]; };
@@ -925,6 +952,16 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     if(!$("#quick").open) return;
     $("#qDay").textContent = dayShort(shiftDay());
     document.querySelectorAll("#quick [data-qt]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.qt===qType)));
+    document.querySelectorAll("#quick [data-qs]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.qs===qSub)));
+    const bar = isBarrier(), st = S(), price = num(st.barrier), back = num(st.barrierRef);
+    $("#qSub").hidden = qType !== "exp";
+    $(".amtbox").hidden = bar; $("#qNote").hidden = bar;
+    $("#qCounter").hidden = !bar; $("#qCinfo").hidden = !bar;
+    if(bar){
+      $("#qCount").textContent = String(qCount);
+      $("#qMinus").disabled = qCount <= 0;
+      $("#qCinfo").innerHTML = '<b>Schranke bezahlt: '+qCount+' × '+eur(price)+' = '+eur(qCount*price)+'</b><br>Rückerstattung je '+eur(back)+' kommt mit der Wochenabrechnung.';
+    }
     if(qEdit >= q.length) qEdit = -1;
     $("#qList").innerHTML = q.map((e,i)=>{
       const t = QT[e.t] || QT.pos;
@@ -947,6 +984,15 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   function qFit(){}
   $("#qAmt").addEventListener("input", qFit);
   function qAdd(){
+    if(isBarrier()){
+      if(qCount < 1) return;
+      const price = num(S().barrier), n = qCount, a = Math.round(n*price*100)/100;
+      qList().push({t:"exp", a:a, n:"Schranke ×"+n, k:"barrier", c:n, ts:new Date().toISOString()});
+      qCount = 0; qEdit = -1;
+      qPersist(); renderQuick();
+      setStatus("Notiert: Schranke ×"+n+" ("+eur(a)+")");
+      return;
+    }
     const inp = $("#qAmt"), a = num(inp.value);
     if(!(a > 0)){ inp.focus(); return; }
     qList().push({t:qType, a:Math.round(a*100)/100, n:$("#qNote").value.trim(), ts:new Date().toISOString()});
@@ -955,8 +1001,11 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     setStatus("Notiert: "+QT[qType].name+" "+eur(a));
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
-  $("#plusBtn").onclick = ()=>{ qEdit = -1; $("#quick").showModal(); qFit(); renderQuick(); setTimeout(()=>$("#qAmt").focus(), 60); };
-  document.querySelectorAll("#quick [data-qt]").forEach(x=>x.onclick = ()=>{ qType = x.dataset.qt; renderQuick(); $("#qAmt").focus(); });
+  $("#plusBtn").onclick = ()=>{ qEdit = -1; $("#quick").showModal(); qFit(); renderQuick(); if(!isBarrier()) setTimeout(()=>$("#qAmt").focus(), 60); };
+  document.querySelectorAll("#quick [data-qt]").forEach(x=>x.onclick = ()=>{ qType = x.dataset.qt; renderQuick(); if(!isBarrier()) $("#qAmt").focus(); });
+  document.querySelectorAll("#quick [data-qs]").forEach(x=>x.onclick = ()=>{ qSub = x.dataset.qs; renderQuick(); if(!isBarrier()) $("#qAmt").focus(); else if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+  $("#qMinus").onclick = ()=>{ if(qCount > 0){ qCount--; renderQuick(); } };
+  $("#qPlus").onclick = ()=>{ if(qCount < 99){ qCount++; renderQuick(); } };
   $("#qAdd").onclick = qAdd;
   $("#qAmt").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
   $("#qNote").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); qAdd(); } });
@@ -983,7 +1032,8 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     const cur = state.days[k] || {}, s = qSums(), map = {pos:"pos", tip:"tip", exp:"exp"};
     $("#okLines").innerHTML = ["pos","tip","exp"].filter(t=>s[t]>0).map(t=>{
       const before = num(cur[map[t]]), after = before + s[t];
-      return '<li><span class="lab"><span class="nm"><span class="tdot '+QT[t].cls+'"></span>'+QT[t].long+'</span><small>bisher '+eur(before)+' → neu '+eur(after)+'</small></span><b>+ '+eur(s[t])+'</b></li>';
+      const nb = t==="exp" ? qList().reduce((m,e)=>m+(e.k==="barrier"&&e.t==="exp"?(+e.c||0):0),0) : 0;
+      return '<li><span class="lab"><span class="nm"><span class="tdot '+QT[t].cls+'"></span>'+QT[t].long+'</span><small>bisher '+eur(before)+' → neu '+eur(after)+(nb?' · davon Schranke ×'+nb:'')+'</small></span><b>+ '+eur(s[t])+'</b></li>';
     }).join("");
   }
   $("#qTake").onclick = ()=>{
