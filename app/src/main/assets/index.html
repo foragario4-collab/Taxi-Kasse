@@ -254,8 +254,12 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .qsum dd{margin:2px 0 0;font-weight:600}
 dialog.ok h2{margin-bottom:8px}
 dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
-.daypick{display:inline-block;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;font-size:.95rem;color:var(--ink);margin:0 0 6px;min-height:38px}
-.okday{font-size:.85rem;color:var(--muted);margin:0 0 10px}
+.daystep{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 10px}
+.daystep button{height:40px;border:none;background:transparent;border-radius:9px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.daystep button:active{background:var(--surface)}
+.daystep button svg{width:20px;height:20px}
+.daystep span{text-align:center;font-weight:600;font-size:.92rem;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog h2[tabindex]:focus{outline:none}
 .oklines{list-style:none;margin:0;padding:0}
 .oklines li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.94rem}
 .oklines .lab{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
@@ -406,16 +410,19 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
 </dialog>
 
 <dialog class="ok" id="quickOk">
-  <h2>In den Tag übernehmen?</h2>
-  <input type="date" class="daypick" id="okDate" aria-label="Tag">
-  <p class="okday" id="okDayName"></p>
+  <h2 tabindex="-1" autofocus>In den Tag übernehmen?</h2>
+  <div class="daystep">
+    <button id="okPrev" aria-label="Einen Tag früher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span id="okDayName" aria-live="polite"></span>
+    <button id="okNext" aria-label="Einen Tag später"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
   <ul class="oklines" id="okLines"></ul>
   <p class="sub">Die Beträge werden dazugezählt, nichts wird überschrieben. Danach ist die Notizliste leer.</p>
   <div class="okbtns"><button class="btn ghost" id="okCancel">Abbrechen</button><button class="btn" id="okTake">Übernehmen</button></div>
 </dialog>
 
 <dialog id="settings">
-  <h2>Einstellungen</h2>
+  <h2 tabindex="-1" autofocus>Einstellungen</h2>
   <div class="edrow">
   </div>
   <h3>Gemietetes Auto</h3>
@@ -1045,8 +1052,10 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   });
   $("#qList").addEventListener("keydown", e=>{ if((e.key==="Enter" || e.keyCode===13) && e.target.matches(".eamt,.enote")){ e.preventDefault(); qEdit = -1; renderQuick(); } });
   function renderOk(){
-    const k = $("#okDate").value || shiftDay();
-    $("#okDayName").textContent = /^\d{4}-\d{2}-\d{2}$/.test(k) ? dayLong(k) : "";
+    const k = okDay || shiftDay();
+    { const d = fromKey(k), el = $("#okDayName"), yr = d.getFullYear()!==new Date().getFullYear() ? " "+d.getFullYear() : "";
+      el.textContent = DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MONTHS[d.getMonth()]+yr;
+      if(el.clientWidth && el.scrollWidth > el.clientWidth) el.textContent = DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MSHORT[d.getMonth()]+yr; }
     const cur = state.days[k] || {}, s = qSums(), map = {pos:"pos", tip:"tip", exp:"exp"};
     $("#okLines").innerHTML = ["pos","tip","exp"].filter(t=>s[t]>0).map(t=>{
       const before = num(cur[map[t]]), after = before + s[t];
@@ -1060,17 +1069,19 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
       return '<li><span class="lab"><span class="nm"><span class="tdot '+QT[t].cls+'"></span>'+QT[t].long+'</span><small>bisher '+eur(before)+' → neu '+eur(after)+extra+'</small></span><b>+ '+eur(s[t])+'</b></li>';
     }).join("");
   }
+  let okDay = "";
   $("#qTake").onclick = ()=>{
     if(!qList().length) return;
-    $("#okDate").value = shiftDay();
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    okDay = shiftDay();
     renderOk();
     $("#quickOk").showModal();
-    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   };
-  $("#okDate").addEventListener("change", renderOk);
+  $("#okPrev").onclick = ()=>{ okDay = key(addDays(fromKey(okDay || shiftDay()), -1)); renderOk(); };
+  $("#okNext").onclick = ()=>{ okDay = key(addDays(fromKey(okDay || shiftDay()), 1)); renderOk(); };
   $("#okCancel").onclick = ()=> $("#quickOk").close();
   $("#okTake").onclick = ()=>{
-    const k = $("#okDate").value;
+    const k = okDay;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !qList().length){ $("#quickOk").close(); return; }
     const s = qSums(), cur = {...(state.days[k]||{})};
     if(s.pos) cur.pos = fmtIn(num(cur.pos) + s.pos);
