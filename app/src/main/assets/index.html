@@ -229,6 +229,7 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .qlist li.qedit{display:block;background:var(--bg);border:1px solid var(--amber);border-radius:12px;padding:10px;margin:8px 0}
 .qedit .seg{background:var(--surface)}
 .qedit .seg button{padding:7px 4px;font-size:.86rem}
+.qedit .seg.two{margin-top:6px}
 .qedit .seg button[aria-pressed="true"]{background:var(--bg)}
 .erow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:8px;align-items:center}
 .erow input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px 10px;font-size:1rem;color:var(--ink);min-width:0}
@@ -238,7 +239,7 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .qhint{font-size:.78rem;color:var(--muted);text-align:center;margin:8px 0 0}
 .qhint[hidden]{display:none}
 .seg.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
-.seg.two[hidden],.amtbox[hidden],.qnote[hidden],.counter[hidden],.cinfo[hidden]{display:none}
+.seg.two[hidden],.qedit .seg.two[hidden],.amtbox[hidden],.qnote[hidden],.counter[hidden],.cinfo[hidden]{display:none}
 .counter{display:flex;align-items:center;justify-content:center;gap:26px;margin:16px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
 .counter button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .counter button:disabled{opacity:.4;cursor:default}
@@ -377,6 +378,10 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     <button data-qt="pos" aria-pressed="true"><span class="tdot t-pos"></span>myPOS</button>
     <button data-qt="tip" aria-pressed="false"><span class="tdot t-tip"></span>Einsteiger</button>
     <button data-qt="exp" aria-pressed="false"><span class="tdot t-exp"></span>Ausgabe</button>
+  </div>
+  <div class="seg two" id="qSubTip" role="group" aria-label="Einsteiger oder Trinkgeld" hidden>
+    <button data-qtip="ein" aria-pressed="true">Einsteiger</button>
+    <button data-qtip="tg" aria-pressed="false">Trinkgeld</button>
   </div>
   <div class="seg two" id="qSub" role="group" aria-label="Art der Ausgabe" hidden>
     <button data-qs="misc" aria-pressed="true">Tanken &amp; Sonstiges</button>
@@ -938,7 +943,8 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
   const qList = ()=> Array.isArray(state.quick) ? state.quick : (state.quick = []);
   let qType = "pos";
   let qEdit = -1;
-  let qSub = "misc", qCount = 0;
+  let qSub = "misc", qCount = 0, qTip = "ein";
+  const tipName = e => e.s === "tg" ? "Trinkgeld" : "Einsteiger";
   const isBarrier = ()=> qType === "exp" && qSub === "barrier";
   const hhmm = iso => { const d = new Date(iso); return isNaN(d) ? "" : pad(d.getHours())+":"+pad(d.getMinutes()); };
   const dayLong = k => { const d = fromKey(k); return DAYS_LONG[(d.getDay()+6)%7]+", "+d.getDate()+". "+MONTHS[d.getMonth()]+" "+d.getFullYear(); };
@@ -957,6 +963,8 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     document.querySelectorAll("#quick [data-qs]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.qs===qSub)));
     const bar = isBarrier(), st = S(), price = num(st.barrier), back = num(st.barrierRef);
     $("#qSub").hidden = qType !== "exp";
+    $("#qSubTip").hidden = qType !== "tip";
+    document.querySelectorAll("#quick [data-qtip]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.qtip===qTip)));
     $(".amtbox").hidden = bar; $("#qNote").hidden = bar;
     $("#qCounter").hidden = !bar; $("#qCinfo").hidden = !bar;
     if(bar){
@@ -969,9 +977,10 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
       const t = QT[e.t] || QT.pos;
       if(i === qEdit){
         return '<li class="qedit" data-i="'+i+'"><div class="seg" role="group" aria-label="Art ändern">'+["pos","tip","exp"].map(k=>'<button data-et="'+k+'" aria-pressed="'+(e.t===k)+'"><span class="tdot '+QT[k].cls+'"></span>'+QT[k].name+'</button>').join("")+'</div>'
+          +(e.t==="tip" ? '<div class="seg two" role="group" aria-label="Einsteiger oder Trinkgeld"><button data-etip="ein" aria-pressed="'+(e.s!=="tg")+'">Einsteiger</button><button data-etip="tg" aria-pressed="'+(e.s==="tg")+'">Trinkgeld</button></div>' : '')
           +'<div class="erow"><input class="eamt" inputmode="decimal" enterkeyhint="done" value="'+fmtIn(num(e.a))+'" aria-label="Betrag"><input class="enote" enterkeyhint="done" value="'+esc(e.n||"")+'" placeholder="Notiz" aria-label="Notiz"><button class="btn" data-done="1">Fertig</button></div></li>';
       }
-      return '<li class="row" data-i="'+i+'"><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+t.name+(e.n?' <small>'+esc(e.n)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del" data-del="'+i+'" aria-label="Eintrag löschen">×</button></li>';
+      return '<li class="row" data-i="'+i+'"><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+(e.t==="tip"?tipName(e):t.name)+(e.n?' <small>'+esc(e.n)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del" data-del="'+i+'" aria-label="Eintrag löschen">×</button></li>';
     }).join("");
     $("#qEmpty").hidden = q.length > 0;
     $("#qHint").hidden = !q.length || qEdit >= 0;
@@ -997,14 +1006,17 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     }
     const inp = $("#qAmt"), a = num(inp.value);
     if(!(a > 0)){ if(document.activeElement===$("#qNote")) inp.focus(); return; }
-    qList().push({t:qType, a:Math.round(a*100)/100, n:$("#qNote").value.trim(), ts:new Date().toISOString()});
+    const entry = {t:qType, a:Math.round(a*100)/100, n:$("#qNote").value.trim(), ts:new Date().toISOString()};
+    if(qType === "tip") entry.s = qTip;
+    qList().push(entry);
     inp.value = ""; $("#qNote").value = ""; qFit(); qEdit = -1;
     qPersist(); renderQuick();
-    setStatus("Notiert: "+QT[qType].name+" "+eur(a));
+    setStatus("Notiert: "+(qType==="tip" ? (qTip==="tg"?"Trinkgeld":"Einsteiger") : QT[qType].name)+" "+eur(a));
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   $("#plusBtn").onclick = ()=>{ qEdit = -1; $("#quick").showModal(); qFit(); renderQuick(); if(!isBarrier()) setTimeout(()=>$("#qAmt").focus(), 60); };
   document.querySelectorAll("#quick [data-qt]").forEach(x=>x.onclick = ()=>{ qType = x.dataset.qt; renderQuick(); if(!isBarrier()) $("#qAmt").focus(); });
+  document.querySelectorAll("#quick [data-qtip]").forEach(x=>x.onclick = ()=>{ qTip = x.dataset.qtip; renderQuick(); $("#qAmt").focus(); });
   document.querySelectorAll("#quick [data-qs]").forEach(x=>x.onclick = ()=>{ qSub = x.dataset.qs; renderQuick(); if(!isBarrier()) $("#qAmt").focus(); else if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
   $("#qMinus").onclick = ()=>{ if(qCount > 0){ qCount--; renderQuick(); } };
   $("#qPlus").onclick = ()=>{ if(qCount < 99){ qCount++; renderQuick(); } };
@@ -1018,7 +1030,9 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     const del = e.target.closest("[data-del]");
     if(del){ const i = +del.dataset.del; if(i>=0 && i<q.length){ q.splice(i,1); qEdit = -1; qPersist(); renderQuick(); } return; }
     const et = e.target.closest("[data-et]");
-    if(et && qEdit>=0 && q[qEdit]){ q[qEdit].t = et.dataset.et; qPersist(); renderQuick(); return; }
+    if(et && qEdit>=0 && q[qEdit]){ q[qEdit].t = et.dataset.et; if(q[qEdit].t==="tip" && !q[qEdit].s) q[qEdit].s = "ein"; qPersist(); renderQuick(); return; }
+    const etip = e.target.closest("[data-etip]");
+    if(etip && qEdit>=0 && q[qEdit]){ q[qEdit].s = etip.dataset.etip; qPersist(); renderQuick(); return; }
     if(e.target.closest("[data-done]")){ qEdit = -1; renderQuick(); return; }
     if(e.target.closest(".qedit")) return;
     const row = e.target.closest("li.row");
@@ -1037,7 +1051,13 @@ dialog.ok p.sub{margin:12px 0 0;color:var(--muted);font-size:.9rem}
     $("#okLines").innerHTML = ["pos","tip","exp"].filter(t=>s[t]>0).map(t=>{
       const before = num(cur[map[t]]), after = before + s[t];
       const nb = t==="exp" ? qList().reduce((m,e)=>m+(e.k==="barrier"&&e.t==="exp"?(+e.c||0):0),0) : 0;
-      return '<li><span class="lab"><span class="nm"><span class="tdot '+QT[t].cls+'"></span>'+QT[t].long+'</span><small>bisher '+eur(before)+' → neu '+eur(after)+(nb?' · davon Schranke ×'+nb:'')+'</small></span><b>+ '+eur(s[t])+'</b></li>';
+      let extra = nb ? ' · davon Schranke ×'+nb : '';
+      if(t==="tip"){
+        const ein = qList().reduce((m,e)=>m+(e.t==="tip"&&e.s!=="tg"?num(e.a):0),0), tg = qList().reduce((m,e)=>m+(e.t==="tip"&&e.s==="tg"?num(e.a):0),0);
+        if(ein && tg) extra = '<br>davon Einsteiger '+eur(ein)+'<br>davon Trinkgeld '+eur(tg);
+        else if(tg) extra = ' · nur Trinkgeld';
+      }
+      return '<li><span class="lab"><span class="nm"><span class="tdot '+QT[t].cls+'"></span>'+QT[t].long+'</span><small>bisher '+eur(before)+' → neu '+eur(after)+extra+'</small></span><b>+ '+eur(s[t])+'</b></li>';
     }).join("");
   }
   $("#qTake").onclick = ()=>{

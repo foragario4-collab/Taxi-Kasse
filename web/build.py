@@ -50,6 +50,32 @@ R('    const a = document.createElement("a"); a.href = URL.createObjectURL(',
     }catch(e){ if(e && e.name==="AbortError"){ setStatus("Sicherung abgebrochen"); return; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(''')
 
+# iPhone: Abstand zum Home-Balken unten (Strich statt Home-Button)
+R('<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">')
+R("#fileBtn{display:none!important}}</style>", """#fileBtn{display:none!important}}
+dialog.sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}
+html.ios-home dialog.sheet{padding-bottom:46px!important}
+html.ios-home .wrap{padding-bottom:70px}
+</style>""")
+R("<title>Taxi-Kasse</title>", """<title>Taxi-Kasse</title>
+<script>
+(function(){
+  try{
+    var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    var iphone = /iPhone|iPod/.test(navigator.userAgent);
+    if(!standalone || !iphone || Math.max(screen.width, screen.height) < 812) return;
+    document.addEventListener("DOMContentLoaded", function(){
+      var p = document.createElement("div");
+      p.style.cssText = "position:fixed;bottom:0;left:0;width:1px;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
+      document.body.appendChild(p);
+      if(p.offsetHeight < 10) document.documentElement.classList.add("ios-home");
+      p.remove();
+    });
+  }catch(e){}
+})();
+</script>""")
+
 # Offline-Betrieb und dauerhafter Speicher
 R("""  initFile();
   connect();
