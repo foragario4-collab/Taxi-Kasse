@@ -247,6 +247,12 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .counter .cn{min-width:2.2ch;text-align:center;font-family:"Barlow Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:3.1rem;line-height:1.1;color:var(--ink)}
 .cinfo{text-align:center;margin:10px 0 2px;font-size:.88rem;color:var(--muted);line-height:1.45}
 .cinfo b{color:var(--ink);font-weight:600}
+.daylog{margin-top:14px}
+.daylog[hidden]{display:none}
+.daylog h3{margin:0 0 2px}
+.daylog .qlist{margin-top:6px}
+.daylog .qlist li{grid-template-columns:44px 14px minmax(0,1fr) auto auto}
+.daylog .del.armed{color:#fff;background:var(--neg);border-radius:7px;font-size:.8rem;font-weight:600;padding:5px 8px}
 .qempty{text-align:center;color:var(--muted);font-size:.88rem;margin:16px 0 4px}
 .qsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
 .qsum div{background:var(--bg);border-radius:9px;padding:8px 10px}
@@ -310,8 +316,12 @@ dialog h2[tabindex]:focus{outline:none}
           <label class="f"><span><span class="tag" style="background:var(--bolt)"></span>Bolt Stand in der App</span><input inputmode="decimal" data-k="boltStand"><span class="calc" id="edBV"></span></label>
           <label class="f">Einsteiger &amp; Trinkgeld (bar)<input inputmode="decimal" data-k="tip" placeholder="0"></label>
           <label class="f">myPOS (Karte)<input inputmode="decimal" data-k="pos" placeholder="0"></label>
-          <label class="f">Ausgaben (Sprit, Wäsche …)<input inputmode="decimal" data-k="exp" placeholder="0"></label>
+          <label class="f">Ausgaben<input inputmode="decimal" data-k="exp" placeholder="0"></label>
           <label class="f">Notiz<input data-k="note" placeholder="optional"></label>
+        </div>
+        <div class="daylog" id="dayLog" hidden>
+          <h3>Eintragungen</h3>
+          <ul class="qlist" id="dayLogList"></ul>
         </div>
         <p class="hint">Trag am Ende des Tages den Stand ein, den die App zeigt. Den Tagesverdienst rechnet die Kasse selbst aus. Die Apps fangen jeden Montag wieder bei 0 an.</p>
         <div class="edfoot">
@@ -613,6 +623,7 @@ dialog h2[tabindex]:focus{outline:none}
       const v = d[inp.dataset.k]; inp.value = (v===undefined||v===null)?"":String(v);
     });
     edCalc();
+    try{ renderDayLog(); }catch(e){}
   }
   function edCalc(){
     const c = dayCalc(selDay), d = state.days[selDay]||{};
@@ -1087,8 +1098,7 @@ dialog h2[tabindex]:focus{outline:none}
     if(s.pos) cur.pos = fmtIn(num(cur.pos) + s.pos);
     if(s.tip) cur.tip = fmtIn(num(cur.tip) + s.tip);
     if(s.exp) cur.exp = fmtIn(num(cur.exp) + s.exp);
-    const notes = qList().map(e=>e.n).filter(Boolean);
-    if(notes.length){ const old = String(cur.note||"").trim(); cur.note = (old ? old+", " : "") + notes.join(", "); }
+    cur.log = (Array.isArray(cur.log) ? cur.log : []).concat(qList().map(e=>({...e})));
     state.days[k] = cur;
     state.quick = [];
     save("d-"+k, cur);
@@ -1098,6 +1108,35 @@ dialog h2[tabindex]:focus{outline:none}
     setStatus("Übernommen in "+dayShort(k));
   };
   renderQuick();
+
+  // ---------- Eintragungen beim Tag ----------
+  const logName = e => e.k==="barrier" ? "Schranke ×"+(+e.c||1) : (e.t==="tip" ? tipName(e) : (QT[e.t]||QT.pos).name);
+  let logArmed = -1, logArmTimer = null;
+  function renderDayLog(){
+    const d = state.days[selDay] || {}, log = Array.isArray(d.log) ? d.log : [];
+    $("#dayLog").hidden = !log.length;
+    $("#dayLogList").innerHTML = log.map((e,i)=>{
+      const t = QT[e.t] || QT.pos, note = e.k==="barrier" ? "" : (e.n||"");
+      return '<li><span class="tm">'+hhmm(e.ts)+'</span><span class="tdot '+t.cls+'"></span><span class="lb">'+logName(e)+(note?' <small>'+esc(note)+'</small>':'')+'</span><span class="am'+(e.t==="exp"?' minus':'')+'">'+(e.t==="exp"?"− ":"")+eur(num(e.a))+'</span><button class="del'+(i===logArmed?' armed':'')+'" data-ldel="'+i+'" aria-label="Eintragung löschen">'+(i===logArmed?'Löschen':'×')+'</button></li>';
+    }).join("");
+  }
+  $("#dayLogList").addEventListener("click", e=>{
+    const b = e.target.closest("[data-ldel]"); if(!b) return;
+    const i = +b.dataset.ldel;
+    clearTimeout(logArmTimer);
+    if(logArmed !== i){ logArmed = i; renderDayLog(); logArmTimer = setTimeout(()=>{ logArmed = -1; renderDayLog(); }, 3000); return; }
+    logArmed = -1;
+    const cur = {...(state.days[selDay]||{})}, log = Array.isArray(cur.log) ? cur.log.slice() : [];
+    const it = log[i]; if(!it) return;
+    log.splice(i,1);
+    const f = it.t==="pos" ? "pos" : it.t==="tip" ? "tip" : "exp";
+    const left = Math.max(0, num(cur[f]) - num(it.a));
+    cur[f] = left > 0.004 ? fmtIn(left) : "";
+    if(log.length) cur.log = log; else delete cur.log;
+    state.days[selDay] = cur; save("d-"+selDay, cur);
+    renderAll(true);
+    setStatus("Eintragung gelöscht, "+eur(num(it.a))+" abgezogen");
+  });
 
   window.taxiBack = ()=>{ const d = document.querySelector("dialog[open]"); if(d){ d.close(); return true; } return false; };
   function fmtMB(b){ return b>0 ? " ("+new Intl.NumberFormat("de-AT",{minimumFractionDigits:1,maximumFractionDigits:1}).format(b/1e6)+" MB)" : ""; }
