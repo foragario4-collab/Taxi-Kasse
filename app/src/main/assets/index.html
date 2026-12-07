@@ -162,6 +162,14 @@ td.zero{color:var(--muted)}
 .lines li.minus span:last-child{color:var(--neg)}
 .lines li.strong{font-weight:700;border-bottom:none;border-top:2px solid var(--ink);margin-top:2px;font-size:1.02rem}
 .lines li.quiet{color:var(--muted)}
+.lines li.total{font-weight:600}
+.lines li.zero span:last-child{color:var(--muted);opacity:.65}
+.lines li .lbl{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.info{border:none;background:none;padding:2px;margin:-2px 0;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;flex:none}
+.info svg{width:16px;height:16px;display:block}
+.info[aria-expanded="true"]{color:var(--amber-ink)}
+.lines li.infotext{display:block;border-bottom:1px solid var(--line);padding:0 0 8px;margin-top:-4px;font-size:.82rem;color:var(--muted);line-height:1.4}
+.lines li.infotext[hidden]{display:none}
 .lines li.head{border-bottom:none;padding:16px 0 2px;font-weight:600;color:var(--muted);font-size:.85rem}
 .lines li.head:first-child{padding-top:0}
 .lines li.head span:last-child{display:none}
@@ -340,7 +348,7 @@ dialog h2[tabindex]:focus{outline:none}
         <div class="mode" role="group" aria-label="Welches Auto"><button data-mode="rent">Gemietetes Auto</button><button data-mode="own">Eigenes Auto</button></div>
         <div class="bigs">
           <div><div class="big" id="mGewinn">0,00 €</div><div class="biglbl">Gewinn diese Woche</div></div>
-          <div><div class="big alt" id="mAus">0,00 €</div><div class="biglbl" id="mAusL">Bar bei Abholung</div></div>
+          <div><div class="big alt" id="mAus">0,00 €</div><div class="biglbl" id="mAusL">Auszahlung</div></div>
         </div>
         <dl>
           <div><dt>Umsatz</dt><dd id="mUms"></dd></div>
@@ -372,7 +380,7 @@ dialog h2[tabindex]:focus{outline:none}
                 <tbody></tbody>
               </table>
             </div>
-            <p class="hint">Rückerstattung und Barzahlungen trägst du einmal pro Woche aus der App-Abrechnung ein. Die Rückerstattung ist ein Plus für dich und steckt schon in „Bar bei Abholung“. Was du selbst ausgelegt hast (zum Beispiel Schranke), trägst du am Tag bei Ausgaben ein.</p>
+            <p class="hint">Rückerstattung und Barzahlungen trägst du einmal pro Woche aus der App-Abrechnung ein. Die Rückerstattung ist ein Plus für dich und steckt schon in der Auszahlung. Was du selbst ausgelegt hast (zum Beispiel Schranke), trägst du am Tag bei Ausgaben ein.</p>
             <div style="text-align:right;margin-top:8px"><button class="linkbtn" id="clearWeek">Abrechnung leeren</button></div>
           </div>
           <div>
@@ -651,7 +659,7 @@ dialog h2[tabindex]:focus{outline:none}
     $("#mBar").textContent = eur(W.barSchon);
     $("#mTip").textContent = eur(W.T.tip);
     $("#mAus").textContent = eur(W.auszahlung);
-    $("#mAusL").textContent = "Bar bei Abholung";
+    $("#mAusL").textContent = "Auszahlung";
     $("#mAus").classList.toggle("neg", W.auszahlung<0);
     $("#mRef").textContent = eur(W.w.uRef+W.w.bRef);
     document.querySelectorAll("#meter [data-mode]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.mode===W.mode)));
@@ -698,27 +706,47 @@ dialog h2[tabindex]:focus{outline:none}
     const s = S();
     const ref = W.w.uRef+W.w.bRef;
     const own = W.mode==="own";
+    const pausch = own ? W.carCost : W.rent;
     const L = [
-      ["Bar bei Abholung", 0, "head"],
-      ["Uber (Verdienst + Rückerstattung − Barzahlungen)", W.uNet, ""],
-      ["+ Bolt (Verdienst + Rückerstattung − Barzahlungen)", W.bNet, ""],
-      ["+ myPOS", W.T.pos, ""],
-      ...(own ? [] : [["− Abzug "+fmtPct(s.feePct)+(s.feeFree?" (über "+eurShort(s.feeFree)+")":""), -W.abzug, "minus"]]),
-      own ? ["− Miete (eigenes Auto)", -W.carCost, "minus"] : ["− Miete Auto", -W.rent, "minus"],
-      ["Bar bei Abholung", W.auszahlung, "strong"],
+      ["Abrechnung", 0, "head"],
+      ["Bolt Auszahlung", W.bNet, "", "Bolt-Verdienst + Rückerstattung − Barzahlungen"],
+      ["Uber Auszahlung", W.uNet, "", "Uber-Verdienst + Rückerstattung − Barzahlungen"],
+      ["myPOS", W.T.pos, ""],
+      ["Gesamt", W.uNet + W.bNet + W.T.pos, "total"],
+      ["Abzüge", 0, "head"],
+      ["Pauschale", pausch, "", own ? "Miete für das eigene Auto pro Woche (Einstellungen)" : "Miete für das gemietete Auto pro Woche (Einstellungen)"],
+      ["Prozent", W.abzug, "", own ? "Mit eigenem Auto gibt es keinen Prozent-Abzug." : fmtPct(s.feePct)+" von allem"+(s.feeFree ? " über "+eurShort(s.feeFree) : "")+" (Uber + Bolt + myPOS)"],
+      ["Abzug gesamt", pausch + W.abzug, "total"],
+      ["Auszahlung", W.auszahlung, "strong"],
       ["Gewinn", 0, "head"],
-      ["Bar bei Abholung", W.auszahlung, ""],
+      ["Auszahlung", W.auszahlung, ""],
       ["+ Bar von App-Kunden", W.barSchon, ""],
       ["+ Einsteiger & Trinkgeld", W.T.tip, ""],
       ["− Ausgaben", -W.T.exp, "minus"],
       ...(own ? [
-        ["− SVS anteilig ("+eurShort(num(s.svs))+" pro Monat)", -W.svsW, "minus"],
-        ["− Autoversicherung anteilig ("+eurShort(num(s.vers))+" pro Monat)", -W.versW, "minus"]
+        ["− SVS", -W.svsW, "minus", eurShort(num(s.svs))+" pro Monat, auf die Woche umgerechnet"],
+        ["− Autoversicherung", -W.versW, "minus", eurShort(num(s.vers))+" pro Monat, auf die Woche umgerechnet"]
       ] : []),
       ["Gewinn", W.gewinn, "strong"]
     ];
-    $("#lines").innerHTML = L.map(([a,b,c])=>'<li class="'+(c==="minus"&&Math.abs(b)<0.005?"":c)+'"><span>'+a+'</span><span>'+eur(b)+'</span></li>').join("");
+    const ICON_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>';
+    $("#lines").innerHTML = L.map(([a,b,c,info],i)=>{
+      const zero = Math.abs(b) < 0.005;
+      let cls = (c==="minus" && zero) ? "" : c;
+      if(zero && c!=="head" && c!=="strong" && c!=="total") cls = (cls ? cls+" " : "") + "zero";
+      const id = "inf-"+a.replace(/[^a-zA-Z]/g,"")+i, open = infoOpen === id;
+      const btn = info ? '<button class="info" data-info="'+id+'" aria-expanded="'+open+'" aria-label="Info zu '+esc(a)+'">'+ICON_I+'</button>' : '';
+      return '<li class="'+cls+'"><span class="lbl">'+a+btn+'</span><span>'+eur(b)+'</span></li>'
+        + (info ? '<li class="infotext" id="'+id+'"'+(open ? '' : ' hidden')+'>'+esc(info)+'</li>' : '');
+    }).join("");
   }
+  let infoOpen = "";
+  $("#lines").addEventListener("click", e=>{
+    const b = e.target.closest("[data-info]"); if(!b) return;
+    infoOpen = infoOpen === b.dataset.info ? "" : b.dataset.info;
+    document.querySelectorAll("#lines .infotext").forEach(x=>{ x.hidden = x.id !== infoOpen; });
+    document.querySelectorAll("#lines [data-info]").forEach(x=>x.setAttribute("aria-expanded", String(x.dataset.info === infoOpen)));
+  });
   const fmtPct = p => new Intl.NumberFormat("de-AT",{maximumFractionDigits:2}).format(p)+" %";
   const esc = s => s.replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 
