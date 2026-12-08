@@ -262,6 +262,11 @@ dialog.sheet{margin:auto 0 0 0;max-width:none;width:100%;border-radius:18px 18px
 .daylog .qlist{margin-top:6px}
 .daylog .qlist li{grid-template-columns:44px 14px minmax(0,1fr) auto auto}
 .daylog .del.armed{color:#fff;background:var(--neg);border-radius:7px;font-size:.8rem;font-weight:600;padding:5px 8px}
+.qtotal{list-style:none;margin:0 0 14px;padding:0;font-size:.95rem}
+.qtotal li{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.qtotal li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.qtotal li.minus span:last-child{color:var(--neg)}
+.qtotal li.sum{font-weight:700;font-size:1.05rem;border-top:2px solid var(--ink);margin-top:2px;padding-top:8px}
 .qempty{text-align:center;color:var(--muted);font-size:.88rem;margin:16px 0 4px}
 .qsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
 .qsum div{background:var(--bg);border-radius:9px;padding:8px 10px}
@@ -425,6 +430,7 @@ dialog h2[tabindex]:focus{outline:none}
   <ul class="qlist" id="qList"></ul>
   <p class="qhint" id="qHint" hidden>Tippe auf einen Eintrag, um ihn zu ändern.</p>
   <dl class="qsum" id="qSum"></dl>
+  <ul class="qtotal" id="qTotal"></ul>
   <button class="btn wide ghost" id="qTake">In den Tag übernehmen</button>
 </dialog>
 
@@ -1036,6 +1042,10 @@ dialog h2[tabindex]:focus{outline:none}
   function renderQSums(){
     const q = qList();
     const s = qSums();
+    const inc = s.pos + s.tip, out = s.exp;
+    $("#qTotal").innerHTML = '<li><span>Einnahmen</span><span>'+eur(inc)+'</span></li>'
+      + '<li class="'+(out>0.004?'minus':'')+'"><span>Ausgaben</span><span>'+(out>0.004?'− ':'')+eur(out)+'</span></li>'
+      + '<li class="sum"><span>Gesamt</span><span>'+eur(inc-out)+'</span></li>';
     $("#qSum").innerHTML = ["pos","tip","exp"].map(t=>'<div><dt><span class="tdot '+QT[t].cls+'"></span>'+(t==="exp"?"Ausgaben":QT[t].name)+'</dt><dd>'+eur(s[t])+'</dd></div>').join("");
     $("#qTake").disabled = !q.length;
   }
